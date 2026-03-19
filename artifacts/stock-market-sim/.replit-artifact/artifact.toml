@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Stock Market Simulator"
+version = "1.0.0"
+id = "artifacts/stock-market-sim"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19031
+
+[services.development]
+run = "pnpm --filter @workspace/stock-market-sim run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/stock-market-sim", "run", "build" ]
+publicDir = "artifacts/stock-market-sim/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19031"
+BASE_PATH = "/"
