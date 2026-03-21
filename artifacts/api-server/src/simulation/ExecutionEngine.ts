@@ -13,9 +13,23 @@ export class ExecutionEngine {
     this.pending.push({ order, effectiveAt: order.effectiveAt });
   }
 
+  /** Remove a specific order by its ID from the pending queue */
+  clearOrderById(orderId: string): void {
+    this.pending = this.pending.filter(p => p.order.id !== orderId);
+  }
+
+  /** Remove all pending orders for a given agent */
+  clearAgentOrders(agentId: string): void {
+    this.pending = this.pending.filter(p => p.order.agentId !== agentId);
+  }
+
   processTick(book: OrderBook, mid: number, currentTick: number): Fill[] {
-    const now = Date.now();
-    const ready = this.pending.filter(p => now >= p.effectiveAt);
+    const now   = Date.now();
+    // Sort by effectiveAt so faster agents (lower latency) get priority
+    const ready = this.pending
+      .filter(p => now >= p.effectiveAt)
+      .sort((a, b) => a.effectiveAt - b.effectiveAt);
+
     this.pending = this.pending.filter(p => now < p.effectiveAt);
 
     const fills: Fill[] = [];
@@ -26,18 +40,13 @@ export class ExecutionEngine {
       } else {
         newFills = book.addLimitOrder(order);
       }
-      // Stamp tick on fills
       for (const f of newFills) {
-        f.tick = currentTick;
+        f.tick      = currentTick;
         f.timestamp = now;
       }
       fills.push(...newFills);
     }
     return fills;
-  }
-
-  clearAgentOrders(agentId: string): void {
-    this.pending = this.pending.filter(p => p.order.agentId !== agentId);
   }
 
   getPendingCount(): number { return this.pending.length; }

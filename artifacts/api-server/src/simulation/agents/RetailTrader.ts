@@ -1,22 +1,25 @@
-import { LimitOrder, AgentState, SimConfig, OrderBookSnapshot, Fill } from "../types.js";
+import { LimitOrder, AgentState, SimConfig, OrderBookSnapshot, Fill, PerformanceMetrics } from "../types.js";
 
 let orderId = 0;
 const newId = (idx: number) => `retail-${idx}-${++orderId}`;
 
 export class RetailTrader {
-  readonly id: string;
   readonly type = "retail" as const;
+  readonly id: string;
 
   private position  = 0;
   private cash      = 0;
   private avgCost   = 0;
-  private realizedPnL  = 0;
+  private realizedPnL = 0;
   private fills = 0;
   private totalOrders = 0;
   private slippage = 0;
   private nextTradeTick: number;
   private lastPrices: number[] = [];
   private idx: number;
+  private fillPnLs: number[] = [];
+  private peakPnL = 0;
+  private maxDrawdown = 0;
 
   constructor(idx: number) {
     this.idx = idx;
@@ -28,33 +31,54 @@ export class RetailTrader {
     const inventoryPnL = this.position !== 0 && this.avgCost > 0
       ? +(this.position * (mid - this.avgCost)).toFixed(2)
       : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+
+    const wins   = this.fillPnLs.filter(p => p > 0).length;
+    const losses = this.fillPnLs.filter(p => p < 0).length;
+    const total  = wins + losses;
+    const winRate = total > 0 ? +(wins / total * 100).toFixed(1) : 0;
+    const avgPnL  = total > 0 ? +(this.fillPnLs.reduce((a, b) => a + b, 0) / total).toFixed(3) : 0;
+
+    const peak    = Math.max(this.peakPnL, totalPnL);
+    if (totalPnL > this.peakPnL) this.peakPnL = totalPnL;
+    const curDD   = Math.max(0, +(peak - totalPnL).toFixed(2));
+    if (curDD > this.maxDrawdown) this.maxDrawdown = curDD;
+
+    const perf: PerformanceMetrics = {
+      sharpeRatio: 0,
+      winRate,
+      avgProfitPerTrade: avgPnL,
+      maxDrawdown: this.maxDrawdown,
+      currentDrawdown: curDD,
+      peakPnL: +peak.toFixed(2),
+      winCount: wins,
+      lossCount: losses,
+    };
+
     return {
       id: this.id,
       type: this.type,
+      displayName: `Retail ${this.idx}`,
       latencyMs,
       position: this.position,
       cash: +this.cash.toFixed(2),
       avgCost: +this.avgCost.toFixed(3),
       realizedPnL: +this.realizedPnL.toFixed(2),
       inventoryPnL,
-      totalPnL: +(this.realizedPnL + inventoryPnL).toFixed(2),
+      totalPnL,
       slippage: +this.slippage.toFixed(2),
       fills: this.fills,
       fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf,
     };
   }
 
-  decideTick(
-    tick: number,
-    book: OrderBookSnapshot,
-    config: SimConfig,
-  ): LimitOrder[] {
+  decideTick(tick: number, book: OrderBookSnapshot, config: SimConfig): LimitOrder[] {
     this.lastPrices.push(book.mid);
     if (this.lastPrices.length > 10) this.lastPrices.shift();
 
     if (tick < this.nextTradeTick) return [];
 
-    // Momentum signal: if last 5 ticks went up → slight buy bias
     let momentumBias = 0;
     if (this.lastPrices.length >= 5) {
       const old = this.lastPrices[this.lastPrices.length - 5];
@@ -63,15 +87,9 @@ export class RetailTrader {
     }
 
     const rand = Math.random();
-    let side: "buy" | "sell";
-    if (rand < 0.5 + momentumBias) {
-      side = "buy";
-    } else {
-      side = "sell";
-    }
-
-    const size = Math.floor(50 + Math.random() * 450);
-    const now = Date.now();
+    const side: "buy" | "sell" = rand < 0.5 + momentumBias ? "buy" : "sell";
+    const size  = Math.floor(50 + Math.random() * 450);
+    const now   = Date.now();
 
     this.nextTradeTick = tick + Math.floor(8 + Math.random() * 25);
     this.totalOrders++;
@@ -82,7 +100,7 @@ export class RetailTrader {
       agentType: "retail",
       side,
       type: "market",
-      price: side === "buy" ? book.bestAsk * 1.001 : book.bestBid * 0.999, // market price
+      price: side === "buy" ? book.bestAsk * 1.001 : book.bestBid * 0.999,
       size,
       remainingSize: size,
       submittedAt: now,
@@ -92,12 +110,14 @@ export class RetailTrader {
 
   onFill(fill: Fill, mid: number): void {
     this.fills++;
-    const side = fill.takerAgentId === this.id ? fill.side : (fill.side === "buy" ? "sell" : "buy");
+    const isTaker = fill.takerAgentId === this.id;
+    const side  = isTaker ? fill.side : (fill.side === "buy" ? "sell" : "buy");
     const price = fill.price;
     const size  = fill.size;
+    let fillPnL = 0;
 
     if (side === "buy") {
-      this.avgCost = this.position === 0
+      this.avgCost = this.position <= 0
         ? price
         : +(((this.position * this.avgCost) + price * size) / (this.position + size)).toFixed(3);
       this.position += size;
@@ -106,11 +126,15 @@ export class RetailTrader {
     } else {
       if (this.position > 0) {
         const realized = (price - this.avgCost) * Math.min(size, this.position);
-        this.realizedPnL += +realized.toFixed(2);
+        fillPnL = +realized.toFixed(2);
+        this.realizedPnL += fillPnL;
       }
       this.position -= size;
       this.cash += price * size;
       this.slippage += Math.max(0, mid - price) * size;
     }
+
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 200) this.fillPnLs.shift();
   }
 }

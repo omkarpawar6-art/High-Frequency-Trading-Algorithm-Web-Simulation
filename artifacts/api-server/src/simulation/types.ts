@@ -1,6 +1,6 @@
 export type Side = "buy" | "sell";
 export type OrderType = "market" | "limit";
-export type AgentType = "marketMaker" | "hft" | "retail";
+export type AgentType = "marketMaker" | "competingMM" | "predatoryHFT" | "hft" | "retail";
 
 export interface LimitOrder {
   id: string;
@@ -8,12 +8,12 @@ export interface LimitOrder {
   agentType: AgentType;
   side: Side;
   type: OrderType;
-  price: number;          // for limit orders
+  price: number;
   size: number;
   remainingSize: number;
-  submittedAt: number;    // wall-clock ms
-  effectiveAt: number;    // wall-clock ms after latency
-  expiresAtTick?: number; // for MM quotes
+  submittedAt: number;
+  effectiveAt: number;
+  expiresAtTick?: number;
 }
 
 export interface Fill {
@@ -22,12 +22,13 @@ export interface Fill {
   timestamp: number;
   price: number;
   size: number;
-  side: Side;             // taker side
+  side: Side;
   makerAgentId: string;
   makerAgentType: AgentType;
   takerAgentId: string;
   takerAgentType: AgentType;
-  slippage: number;       // abs deviation from mid at time of fill
+  slippage: number;
+  fillPnLForMaker?: number;   // profit/loss for the maker on this fill
 }
 
 export interface PriceLevel {
@@ -45,37 +46,54 @@ export interface OrderBookSnapshot {
   spread: number;
   bidDepth: number;
   askDepth: number;
-  imbalance: number;      // (bidDepth - askDepth) / (bidDepth + askDepth)
+  imbalance: number;
+}
+
+export interface PerformanceMetrics {
+  sharpeRatio: number;
+  winRate: number;
+  avgProfitPerTrade: number;
+  maxDrawdown: number;
+  currentDrawdown: number;
+  peakPnL: number;
+  winCount: number;
+  lossCount: number;
 }
 
 export interface AgentState {
   id: string;
   type: AgentType;
+  displayName: string;
   latencyMs: number;
-  position: number;       // net shares (+ = long, - = short)
+  position: number;
   cash: number;
   avgCost: number;
-  realizedPnL: number;    // spread captures + closed positions
-  inventoryPnL: number;   // mark-to-market on open position
+  realizedPnL: number;
+  inventoryPnL: number;
   totalPnL: number;
   slippage: number;
   fills: number;
   fillRate: number;
+  perf: PerformanceMetrics;
   // Market maker specific
   mmBid?: number;
   mmAsk?: number;
   mmSpread?: number;
   spreadCapture?: number;
   adverseSelection?: number;
+  // Predatory HFT specific
+  signalStrength?: number;
+  activeSignals?: string[];
+  predSignalHistory?: number[];
 }
 
 export interface SimConfig {
   tickIntervalMs: number;
-  volatility: number;         // $ std dev per tick
-  baseSpread: number;         // $ base half-spread
-  k1Volatility: number;       // spread *= (1 + k1 * vol)
-  k2Inventory: number;        // spread += k2 * |inventory|
-  k3Bias: number;             // inventory_bias = k3 * inventory
+  volatility: number;
+  baseSpread: number;
+  k1Volatility: number;
+  k2Inventory: number;
+  k3Bias: number;
   mmLatencyMs: number;
   hftLatencyMs: number;
   retailLatencyMs: number;
@@ -85,6 +103,14 @@ export interface SimConfig {
   hftImbalanceThreshold: number;
   mmQuoteSize: number;
   mmQuoteRefreshTicks: number;
+  // New fields
+  numCompetingMMs: number;
+  jumpFrequency: number;
+  jumpMagnitude: number;
+  volatilityClustering: number;
+  predatoryAggressiveness: number;
+  adverseSelectionStrength: number;
+  priceImpactFactor: number;
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -103,4 +129,11 @@ export const DEFAULT_CONFIG: SimConfig = {
   hftImbalanceThreshold: 0.25,
   mmQuoteSize: 500,
   mmQuoteRefreshTicks: 2,
+  numCompetingMMs: 2,
+  jumpFrequency: 0.02,
+  jumpMagnitude: 5.0,
+  volatilityClustering: 0.82,
+  predatoryAggressiveness: 0.55,
+  adverseSelectionStrength: 0.9,
+  priceImpactFactor: 0.000015,
 };

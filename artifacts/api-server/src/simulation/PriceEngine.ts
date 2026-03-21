@@ -1,61 +1,127 @@
 /**
- * Stochastic price engine using an Ornstein-Uhlenbeck mean-reverting
- * process layered on top of a slow random walk. This keeps prices bounded
- * while still exhibiting realistic volatility and momentum.
+ * Jump-diffusion price engine with GARCH volatility clustering.
+ *
+ * Price follows:  dP = σ_t * dW + J * dN + pressure
+ *
+ * σ²_t = ω + α * ε²_{t-1} + β * σ²_{t-1}   (GARCH)
+ * dN ~ Poisson(λ)                              (jump arrival)
+ * J  ~ N(0, jumpSigma)                         (jump size)
  */
 export class PriceEngine {
   private fundamental: number;
-  private current: number;
+  private garchVariance: number;
+  private lastEpsilon = 0;
+
+  // GARCH parameters
+  private readonly omega = 0.000003;
+  private readonly alpha = 0.10;           // shock persistence
+  private beta: number;                    // variance persistence (config)
+
+  // Price history for vol calculation
   private returns: number[] = [];
-  private readonly mu = 0.002;        // mean-reversion strength
-  private readonly drift = 0.0;       // slight upward drift
+
+  // Adverse selection / impact pressure (injected externally)
+  private pendingPressure = 0;
+
+  // Jump shock for UI flagging
+  public lastJumpMagnitude = 0;
+  public jumpOccurredThisTick = false;
+
+  private initialPrice: number;
 
   constructor(initialPrice: number) {
-    this.fundamental = initialPrice;
-    this.current = initialPrice;
+    this.initialPrice = initialPrice;
+    this.fundamental  = initialPrice;
+    this.garchVariance = 0.025 ** 2;
+    this.beta = 0.82;
   }
 
-  /** Box-Muller transform for standard normal samples */
   private randn(): number {
     let u = 0, v = 0;
     while (u === 0) u = Math.random();
     while (v === 0) v = Math.random();
-    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
 
-  step(volatility: number): number {
+  /** Called by Simulator to inject adverse selection / price impact */
+  addPressure(dp: number): void {
+    this.pendingPressure += dp;
+  }
+
+  step(baseVol: number, jumpFreq: number, jumpMag: number, garchBeta: number): number {
+    this.beta = garchBeta;
+    this.jumpOccurredThisTick = false;
+
     const prev = this.fundamental;
 
-    // Slow random walk for the fundamental
+    // ── GARCH variance update ─────────────────────────────────────────────
+    this.garchVariance = this.omega
+      + this.alpha * this.lastEpsilon ** 2
+      + this.beta  * this.garchVariance;
+
+    // Clamp to prevent explosion
+    this.garchVariance = Math.max(
+      (baseVol * 0.3) ** 2,
+      Math.min((baseVol * 8) ** 2, this.garchVariance),
+    );
+
+    const sigma = Math.sqrt(this.garchVariance);
+
+    // ── Diffusion component ───────────────────────────────────────────────
     const dW = this.randn();
-    const jump = volatility * dW + this.drift;
+    const diffusion = sigma * dW;
+    this.lastEpsilon = diffusion;
 
-    // OU mean reversion toward initial price to prevent runaway
-    const meanReversion = -this.mu * (this.fundamental - 142.50);
+    // ── Jump component ────────────────────────────────────────────────────
+    let jump = 0;
+    if (Math.random() < jumpFreq) {
+      const jumpSigma = sigma * jumpMag;
+      jump = jumpSigma * this.randn();
+      this.lastJumpMagnitude = Math.abs(jump);
+      this.jumpOccurredThisTick = true;
+    } else {
+      this.lastJumpMagnitude = 0;
+    }
 
-    this.fundamental = Math.max(50, this.fundamental + jump + meanReversion);
+    // ── Mean reversion toward initial price ───────────────────────────────
+    const meanRevStrength = 0.001;
+    const meanReversion = -meanRevStrength * (this.fundamental - this.initialPrice);
 
-    // Log return for volatility calculation
+    // ── Adverse pressure ──────────────────────────────────────────────────
+    const pressure = this.pendingPressure;
+    this.pendingPressure = 0;
+
+    this.fundamental = Math.max(
+      50,
+      this.fundamental + diffusion + jump + meanReversion + pressure,
+    );
+
+    // Log return for realized vol
     const ret = (this.fundamental - prev) / prev;
     this.returns.push(ret);
-    if (this.returns.length > 30) this.returns.shift();
+    if (this.returns.length > 40) this.returns.shift();
 
-    this.current = this.fundamental;
-    return this.current;
+    return this.fundamental;
   }
 
-  getPrice(): number { return this.current; }
+  getPrice(): number { return this.fundamental; }
 
-  /** Rolling 20-tick realized volatility in $ per tick */
+  /** Realized volatility: rolling std of returns × price (in $ per tick) */
   getVolatility(): number {
     const r = this.returns.slice(-20);
-    if (r.length < 2) return 0.02;
+    if (r.length < 3) return 0.025;
     const mean = r.reduce((a, b) => a + b, 0) / r.length;
-    const variance = r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1);
-    return Math.sqrt(variance) * this.current;
+    const var_ = r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1);
+    return Math.sqrt(var_) * this.fundamental;
   }
 
-  getPriceHistory(n: number): number[] {
-    return Array(n).fill(this.current); // populated externally
+  getGarchSigma(): number { return Math.sqrt(this.garchVariance); }
+
+  getVolatilityRegime(): "low" | "normal" | "high" | "extreme" {
+    const vol = this.getVolatility();
+    if (vol < 0.012) return "low";
+    if (vol < 0.03)  return "normal";
+    if (vol < 0.08)  return "high";
+    return "extreme";
   }
 }
