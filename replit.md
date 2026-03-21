@@ -52,15 +52,28 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+Express 5 API server + WebSocket simulation engine. Routes live in `src/routes/`.
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+- Entry: `src/index.ts` — creates HTTP server + WebSocketServer, handles `/api/simulation/ws` upgrade
+- App setup: `src/app.ts` — mounts CORS, JSON parsing, routes at `/api`
+- Routes: `src/routes/index.ts` mounts sub-routers; `/simulation` handles REST config + WS
+
+**Simulation Engine** (`src/simulation/`):
+- `types.ts` — all shared interfaces (Order, Fill, AgentState, SimConfig, etc.)
+- `OrderBook.ts` — limit order book with price-level matching, partial fills, slippage
+- `PriceEngine.ts` — Ornstein-Uhlenbeck stochastic price model with realized volatility
+- `ExecutionEngine.ts` — latency queue: orders become active after configured latency delay
+- `Analytics.ts` — rolling metrics (price history, PnL curves, volume, spread)
+- `agents/MarketMaker.ts` — dynamic spread formula: spread = base + k₁·vol + k₂·|inv|, inventory bias
+- `agents/HFTAgent.ts` — order imbalance + mean-reversion strategies, 2 ms latency
+- `agents/RetailTrader.ts` — momentum-based random trader, 50 ms latency
+- `Simulator.ts` — singleton tick loop, orchestrates all agents, broadcasts state via WebSocket
+
+### `artifacts/stock-market-sim` (`@workspace/stock-market-sim`)
+
+React + Vite HFT Market Microstructure Simulator dashboard. Connects via WebSocket to api-server.
+
+- `src/pages/StockMarket.tsx` — full trading dashboard: order book, price/PnL/spread charts (recharts), Time & Sales, agent analytics, configurable controls panel
 
 ### `lib/db` (`@workspace/db`)
 
