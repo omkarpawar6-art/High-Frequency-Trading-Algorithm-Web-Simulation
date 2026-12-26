@@ -201,7 +201,7 @@ export default function StockMarket() {
   const sendCfg = useCallback((patch: Record<string, number>) => {
     const next = { ...cfg, ...patch };
     setCfg(next);
-    wsRef.current?.send(JSON.stringify({ type: "config", data: patch }));
+    wsRef.current?.send(JSON.stringify({ type: "setConfig", data: patch }));
   }, [cfg]);
 
   if (!snap) {
