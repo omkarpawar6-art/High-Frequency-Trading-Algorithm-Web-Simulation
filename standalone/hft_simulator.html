@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFT Market Microstructure Simulator (Standalone)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230e1526%27/%3E%3Cpath d=%27M5 22 L11 16 L16 19 L27 9%27 stroke=%27%236366f1%27 stroke-width=%273%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E" />
+  <style>
+    :root, [data-theme="dark"] {
+      --background: #080d1a;
+      --card: #0e1526;
+      --border: #1e293b;
+      --foreground: #e2e8f0;
+      --muted-foreground: #94a3b8;
+      --primary: #6366f1;
+      --primary-foreground: #ffffff;
+      --secondary: #172036;
+      --secondary-foreground: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --chart-1: #818cf8;
+      --chart-2: #34d399;
+      --chart-3: #fbbf24;
+      --chart-4: #22d3ee;
+      color-scheme: dark;
+    }
+    [data-theme="light"] {
+      --background: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #4f46e5;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #4f46e5;
+      --chart-2: #059669;
+      --chart-3: #d97706;
+      --chart-4: #0891b2;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      background: transparent;
+      border: 0;
+    }
+    input[type="range"] {
+      cursor: pointer;
+      height: 4px;
+      margin: 0;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    @keyframes shockPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .shock-pulse { animation: shockPulse 0.6s ease-in-out infinite; }
+
+    /* Layout & display */
+    .block { display: block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .hidden { display: none !important; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-end { justify-content: flex-end; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .right-0 { right: 0; }
+    .inset-y-0 { top: 0; bottom: 0; }
+    .z-20 { z-index: 20; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .overflow-y-auto { overflow-y: auto; }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    /* Sizing */
+    .w-full { width: 100%; }
+    .w-2 { width: 0.5rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-4 { width: 1rem; }
+    .w-16 { width: 4rem; }
+    .w-20 { width: 5rem; }
+    .w-28 { width: 7rem; }
+    .w-32 { width: 8rem; }
+    .min-w-0 { min-width: 0; }
+    .max-w-\[1600px\] { max-width: 1600px; }
+    .h-full { height: 100%; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .min-h-\[140px\] { min-height: 140px; }
+    .max-h-\[260px\] { max-height: 260px; }
+    .min-h-screen { min-height: 100vh; }
+
+    /* Spacing */
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .ml-auto { margin-left: auto; }
+    .my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-1\.5 { padding-bottom: 0.375rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-x-3 { column-gap: 0.75rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-x-6 { column-gap: 1.5rem; }
+    .gap-y-1 { row-gap: 0.25rem; }
+    .gap-y-3 { row-gap: 0.75rem; }
+    .space-y-0\.5 > :not(:first-child) { margin-top: 0.125rem; }
+    .space-y-1 > :not(:first-child) { margin-top: 0.25rem; }
+    .space-y-1\.5 > :not(:first-child) { margin-top: 0.375rem; }
+    .space-y-2 > :not(:first-child) { margin-top: 0.5rem; }
+    .space-y-3 > :not(:first-child) { margin-top: 0.75rem; }
+
+    /* Grids & responsive breakpoints */
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-3 { grid-column: span 3 / span 3; }
+      .lg\:col-span-4 { grid-column: span 4 / span 4; }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+    }
+
+    /* Typography */
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .text-xs { font-size: 12px; line-height: 1.4; }
+    .text-sm { font-size: 14px; line-height: 1.4; }
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+
+    /* Borders & radius */
+    .border { border: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-b-2 { border-bottom: 2px solid transparent; }
+    .border-transparent { border-color: transparent; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .rounded-sm { border-radius: 2px; }
+    .rounded { border-radius: 4px; }
+    .rounded-lg { border-radius: 8px; }
+    .rounded-full { border-radius: 9999px; }
+
+    /* Colors & effects */
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-\[var\(--success\)\] { background-color: var(--success); }
+    .bg-\[var\(--warning\)\] { background-color: var(--warning); }
+    .bg-\[var\(--error\)\] { background-color: var(--error); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--error\)\] { color: var(--error); }
+    .text-white { color: #ffffff; }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+    .opacity-15 { opacity: 0.15; }
+    .transition-all { transition: all 0.2s ease; }
+    .transition-colors { transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease; }
+    .duration-200 { transition-duration: 200ms; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased text-xs">
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- ══ TOP HEADER ══ -->
+    <header id="topBar" class="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2 transition-colors duration-200">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+          <span class="font-bold tracking-wider text-sm text-[var(--primary)]">HFT·SIM</span>
+          <span class="inline-flex items-center gap-1.5 text-xs text-[var(--muted-foreground)]">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+            <span id="statusText">Running</span>
+          </span>
+          <span id="volBadge" class="px-2 py-0.5 rounded font-semibold text-xs border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">NORMAL</span>
+          <span id="shockBadge" class="hidden px-2 py-0.5 rounded font-semibold text-xs bg-[var(--error)] text-white shock-pulse">⚡ NEWS SHOCK</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnPlayPause" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 font-medium">Pause</button>
+          <button id="btnStep" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] font-medium">Step</button>
+          <button id="btnReset" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] font-medium">Reset</button>
+          <button id="btnTheme" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] font-medium" title="Toggle light/dark theme">Light</button>
+          <button id="btnConfig" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-medium">Config</button>
+        </div>
+      </div>
+
+      <!-- Key Ticker Metrics -->
+      <div class="mt-2 pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-1 tabular font-mono text-xs">
+        <div><span class="text-[var(--muted-foreground)]">MID </span><span id="hdrMid" class="font-bold">$142.500</span></div>
+        <div><span class="text-[var(--muted-foreground)]">BID </span><span id="hdrBid" class="font-semibold text-[var(--success)]">0.000</span></div>
+        <div><span class="text-[var(--muted-foreground)]">ASK </span><span id="hdrAsk" class="font-semibold text-[var(--error)]">0.000</span></div>
+        <div><span class="text-[var(--muted-foreground)]">SPD </span><span id="hdrSpd" class="font-semibold text-[var(--warning)]">0.000</span></div>
+        <div><span class="text-[var(--muted-foreground)]">VOL </span><span id="hdrVol" class="font-medium">0.000%</span></div>
+        <div><span class="text-[var(--muted-foreground)]">IMB </span><span id="hdrImb" class="font-medium">0.0%</span></div>
+        <div><span class="text-[var(--muted-foreground)]">PRES </span><span id="hdrPres" class="font-medium">0.0bp</span></div>
+        <div class="ml-auto flex items-center gap-3 text-[var(--muted-foreground)]">
+          <span>TICK <strong id="hdrTick" class="text-[var(--foreground)]">0</strong></span>
+          <span>TRADED <strong id="hdrTotalVol" class="text-[var(--foreground)]">0</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ══ CONFIG DRAWER ══ -->
+    <section id="configPanel" class="hidden border-b border-[var(--border)] bg-[var(--card)] px-4 py-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3" id="slidersContainer"></div>
+    </section>
+
+    <!-- ══ MAIN DASHBOARD ══ -->
+    <main class="flex-1 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 max-w-[1600px] w-full mx-auto">
+
+      <!-- ── LEFT: Order Book & Time & Sales ── -->
+      <div class="lg:col-span-3 flex flex-col gap-3 min-w-0">
+        <!-- Order Book -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col">
+          <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between font-semibold">
+            <span>Order Book</span>
+            <span id="obSpread" class="font-mono tabular text-[var(--muted-foreground)]">0.000 spd</span>
+          </div>
+          <div class="p-2 font-mono tabular space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)] px-1 pb-1 border-b border-[var(--border)]">
+              <span>Price</span>
+              <span>Size</span>
+            </div>
+            <div id="obAsks" class="space-y-0.5 min-h-[140px] flex flex-col justify-end"></div>
+            <div class="my-1 py-1.5 text-center rounded bg-[var(--secondary)] font-bold text-sm" id="obMid">$142.500</div>
+            <div id="obBids" class="space-y-0.5 min-h-[140px]"></div>
+          </div>
+          <div class="px-3 py-2 border-t border-[var(--border)] space-y-1">
+            <div class="flex justify-between text-[var(--muted-foreground)]">
+              <span>Depth Imbalance</span>
+              <span id="obImbLabel" class="font-mono tabular">0.0%</span>
+            </div>
+            <div class="h-2 rounded-full overflow-hidden flex bg-[var(--secondary)]">
+              <div id="obImbBar" class="bg-[var(--success)] transition-all duration-200" style="width:50%"></div>
+              <div class="flex-1 bg-[var(--error)]"></div>
+            </div>
+            <div class="flex items-center gap-3 pt-1 text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:var(--chart-1)"></span>Primary MM</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm" style="background:var(--chart-4)"></span>Competing MM</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Time & Sales -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col">
+          <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between font-semibold">
+            <span>Time &amp; Sales</span>
+            <span class="text-[var(--muted-foreground)] font-normal">⚡ Toxic</span>
+          </div>
+          <div id="tradeTape" class="p-2 font-mono tabular space-y-0.5 max-h-[260px] overflow-y-auto">
+            <div class="text-[var(--muted-foreground)] text-center py-4">Waiting for trades…</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ── CENTER: Charts & Market Summary ── -->
+      <div class="lg:col-span-5 flex flex-col gap-3 min-w-0">
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden flex flex-col">
+          <div class="px-3 pt-2 border-b border-[var(--border)] flex items-center gap-1 overflow-x-auto whitespace-nowrap" id="chartTabs">
+            <button data-tab="price" class="tab-btn px-3 py-1.5 font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)]">Price</button>
+            <button data-tab="pnl" class="tab-btn px-3 py-1.5 font-semibold border-b-2 border-transparent text-[var(--muted-foreground)]">Agent PnL</button>
+            <button data-tab="spread" class="tab-btn px-3 py-1.5 font-semibold border-b-2 border-transparent text-[var(--muted-foreground)]">Spread</button>
+            <button data-tab="volume" class="tab-btn px-3 py-1.5 font-semibold border-b-2 border-transparent text-[var(--muted-foreground)]">Volume</button>
+          </div>
+          <div class="p-3">
+            <div id="chartLegend" class="flex flex-wrap gap-x-3 gap-y-1 mb-2 text-[var(--muted-foreground)]"></div>
+            <div class="relative w-full" style="height:290px;">
+              <canvas id="mainChart" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Market Summary Card -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 space-y-3">
+          <div class="font-semibold border-b border-[var(--border)] pb-1.5">Market Summary</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono tabular">
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Total Volume</div>
+              <div id="sumVol" class="text-sm font-bold mt-0.5">0</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Total Fills</div>
+              <div id="sumFills" class="text-sm font-bold mt-0.5">0</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Realized Vol</div>
+              <div id="sumRealVol" class="text-sm font-bold mt-0.5">0.000%</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Bid Depth</div>
+              <div id="sumBidDepth" class="text-sm font-bold mt-0.5 text-[var(--success)]">0</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Ask Depth</div>
+              <div id="sumAskDepth" class="text-sm font-bold mt-0.5 text-[var(--error)]">0</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2">
+              <div class="text-[var(--muted-foreground)]">Pending Queue</div>
+              <div id="sumPending" class="text-sm font-bold mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div class="text-[var(--muted-foreground)] mb-1.5 font-semibold">Cumulative PnL by Agent Class</div>
+            <div id="pnlSummaryBars" class="space-y-1.5 font-mono tabular"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ── RIGHT: Agents Panel ── -->
+      <div class="lg:col-span-4 flex flex-col gap-3 min-w-0">
+        <!-- Primary MM -->
+        <section id="cardPrimaryMM" class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3"></section>
+
+        <!-- Predatory HFT -->
+        <section id="cardPredHFT" class="rounded-lg border border-[var(--border)] bg-[var(--card)] p-3">
+          <div id="predContent"></div>
+          <div class="mt-2">
+            <div class="text-[var(--muted-foreground)] mb-1 flex justify-between">
+              <span>Composite Signal Sparkline</span>
+              <span id="predSigVal" class="font-mono tabular">0.000</span>
+            </div>
+            <div class="w-full" style="height:56px;">
+              <canvas id="predSparkline" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- Competing MMs -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <button id="toggleCompMM" class="w-full px-3 py-2 flex items-center justify-between font-semibold hover:bg-[var(--secondary)]">
+            <span id="labelCompMM">Competing MMs</span>
+            <span id="arrowCompMM" class="text-[var(--muted-foreground)]">▲</span>
+          </button>
+          <div id="listCompMM" class="px-3 pb-3 space-y-2"></div>
+        </section>
+
+        <!-- Standard HFTs -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <button id="toggleHFT" class="w-full px-3 py-2 flex items-center justify-between font-semibold hover:bg-[var(--secondary)]">
+            <span id="labelHFT">HFT Agents</span>
+            <span id="arrowHFT" class="text-[var(--muted-foreground)]">▲</span>
+          </button>
+          <div id="listHFT" class="px-3 pb-3 space-y-2"></div>
+        </section>
+
+        <!-- Retail Traders -->
+        <section class="rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+          <button id="toggleRetail" class="w-full px-3 py-2 flex items-center justify-between font-semibold hover:bg-[var(--secondary)]">
+            <span id="labelRetail">Retail Traders</span>
+            <span id="arrowRetail" class="text-[var(--muted-foreground)]">▼</span>
+          </button>
+          <div id="listRetail" class="hidden px-3 pb-3 space-y-2"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+<script>
+"use strict";
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DEFAULT CONFIG (exact match to artifacts/api-server/src/simulation/types.ts)
+// ═══════════════════════════════════════════════════════════════════════════════
+const DEFAULT_CONFIG = {
+  tickIntervalMs: 200,
+  volatility: 0.025,
+  baseSpread: 0.01,
+  k1Volatility: 1.5,
+  k2Inventory: 0.000008,
+  k3Bias: 0.000004,
+  mmLatencyMs: 1,
+  hftLatencyMs: 2,
+  retailLatencyMs: 50,
+  numRetailTraders: 3,
+  numHftAgents: 2,
+  maxInventory: 5000,
+  hftImbalanceThreshold: 0.25,
+  mmQuoteSize: 500,
+  mmQuoteRefreshTicks: 2,
+  numCompetingMMs: 2,
+  jumpFrequency: 0.02,
+  jumpMagnitude: 5.0,
+  volatilityClustering: 0.82,
+  predatoryAggressiveness: 0.55,
+  adverseSelectionStrength: 0.9,
+  priceImpactFactor: 0.000015,
+};
+
+const CMM_PROFILES = [
+  {
+    id: "cmm-0", displayName: "Aggressor MM",
+    latencyMultiplier: 1.5, spreadMultiplier: 0.72,
+    k1Multiplier: 0.8, k2Multiplier: 0.6, k3Multiplier: 1.2,
+    quoteSizeMultiplier: 1.4, maxInventoryMultiplier: 1.2, adaptiveSpread: false,
+  },
+  {
+    id: "cmm-1", displayName: "Defensive MM",
+    latencyMultiplier: 2.5, spreadMultiplier: 1.40,
+    k1Multiplier: 2.0, k2Multiplier: 2.5, k3Multiplier: 1.5,
+    quoteSizeMultiplier: 0.8, maxInventoryMultiplier: 0.6, adaptiveSpread: true,
+  },
+  {
+    id: "cmm-2", displayName: "Adaptive MM",
+    latencyMultiplier: 1.8, spreadMultiplier: 1.05,
+    k1Multiplier: 1.2, k2Multiplier: 1.0, k3Multiplier: 1.0,
+    quoteSizeMultiplier: 1.0, maxInventoryMultiplier: 1.0, adaptiveSpread: true,
+  },
+];
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PRICE ENGINE (GARCH volatility clustering + Poisson jumps + mean reversion)
+// ═══════════════════════════════════════════════════════════════════════════════
+class PriceEngine {
+  constructor(initialPrice) {
+    this.initialPrice = initialPrice;
+    this.fundamental = initialPrice;
+    this.garchVariance = 0.025 ** 2;
+    this.lastEpsilon = 0;
+    this.omega = 0.000003;
+    this.alpha = 0.10;
+    this.beta = 0.82;
+    this.returns = [];
+    this.pendingPressure = 0;
+    this.lastJumpMagnitude = 0;
+    this.jumpOccurredThisTick = false;
+  }
+  randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  addPressure(dp) { this.pendingPressure += dp; }
+  step(baseVol, jumpFreq, jumpMag, garchBeta) {
+    this.beta = garchBeta;
+    this.jumpOccurredThisTick = false;
+    const prev = this.fundamental;
+
+    this.garchVariance = this.omega + this.alpha * (this.lastEpsilon ** 2) + this.beta * this.garchVariance;
+    this.garchVariance = Math.max((baseVol * 0.3) ** 2, Math.min((baseVol * 8) ** 2, this.garchVariance));
+    const sigma = Math.sqrt(this.garchVariance);
+
+    const diffusion = sigma * this.randn();
+    this.lastEpsilon = diffusion;
+
+    let jump = 0;
+    if (Math.random() < jumpFreq) {
+      jump = sigma * jumpMag * this.randn();
+      this.lastJumpMagnitude = Math.abs(jump);
+      this.jumpOccurredThisTick = true;
+    } else {
+      this.lastJumpMagnitude = 0;
+    }
+
+    const meanReversion = -0.001 * (this.fundamental - this.initialPrice);
+    const pressure = this.pendingPressure;
+    this.pendingPressure = 0;
+
+    this.fundamental = Math.max(50, this.fundamental + diffusion + jump + meanReversion + pressure);
+    const ret = (this.fundamental - prev) / prev;
+    this.returns.push(ret);
+    if (this.returns.length > 40) this.returns.shift();
+    return this.fundamental;
+  }
+  getPrice() { return this.fundamental; }
+  getVolatility() {
+    const r = this.returns.slice(-20);
+    if (r.length < 3) return 0.025;
+    const mean = r.reduce((a, b) => a + b, 0) / r.length;
+    const variance = r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1);
+    return Math.sqrt(variance) * this.fundamental;
+  }
+  getVolatilityRegime() {
+    const vol = this.getVolatility();
+    if (vol < 0.012) return "low";
+    if (vol < 0.03) return "normal";
+    if (vol < 0.08) return "high";
+    return "extreme";
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ORDER BOOK
+// ═══════════════════════════════════════════════════════════════════════════════
+let fillIdCounter = 0;
+const newFillId = () => `fill-${++fillIdCounter}`;
+
+class OrderBook {
+  constructor() {
+    this.bids = new Map();
+    this.asks = new Map();
+    this.orderIndex = new Map();
+  }
+  toKey(price) { return Math.round(price * 100); }
+  addLimitOrder(order) {
+    const fills = [];
+    const opposite = order.side === "buy" ? this.asks : this.bids;
+    const sorted = this.getSortedLevels(order.side === "buy" ? "ask" : "bid");
+    let remaining = order.remainingSize;
+
+    for (const level of sorted) {
+      if (remaining <= 0) break;
+      const crossable = order.side === "buy" ? order.price >= level.price : order.price <= level.price;
+      if (!crossable) break;
+      const levelOrders = opposite.get(this.toKey(level.price)) || [];
+      for (const maker of [...levelOrders]) {
+        if (remaining <= 0) break;
+        const fillSize = Math.min(remaining, maker.remainingSize);
+        fills.push({
+          id: newFillId(), tick: 0, timestamp: Date.now(),
+          price: level.price, size: fillSize, side: order.side,
+          makerAgentId: maker.agentId, makerAgentType: maker.agentType,
+          takerAgentId: order.agentId, takerAgentType: order.agentType,
+          slippage: 0,
+        });
+        maker.remainingSize -= fillSize;
+        remaining -= fillSize;
+        if (maker.remainingSize <= 0) this.removeOrder(maker.id);
+      }
+    }
+    order.remainingSize = remaining;
+    if (remaining > 0 && order.type === "limit") this.addToBook(order);
+    return fills;
+  }
+  addMarketOrder(order, mid) {
+    const fills = [];
+    const opposite = order.side === "buy" ? this.asks : this.bids;
+    const sorted = this.getSortedLevels(order.side === "buy" ? "ask" : "bid");
+    let remaining = order.remainingSize;
+
+    for (const level of sorted) {
+      if (remaining <= 0) break;
+      const levelOrders = opposite.get(this.toKey(level.price)) || [];
+      for (const maker of [...levelOrders]) {
+        if (remaining <= 0) break;
+        const fillSize = Math.min(remaining, maker.remainingSize);
+        fills.push({
+          id: newFillId(), tick: 0, timestamp: Date.now(),
+          price: level.price, size: fillSize, side: order.side,
+          makerAgentId: maker.agentId, makerAgentType: maker.agentType,
+          takerAgentId: order.agentId, takerAgentType: order.agentType,
+          slippage: Math.abs(level.price - mid),
+        });
+        maker.remainingSize -= fillSize;
+        remaining -= fillSize;
+        if (maker.remainingSize <= 0) this.removeOrder(maker.id);
+      }
+    }
+    return fills;
+  }
+  addToBook(order) {
+    const book = order.side === "buy" ? this.bids : this.asks;
+    const key = this.toKey(order.price);
+    if (!book.has(key)) book.set(key, []);
+    book.get(key).push(order);
+    this.orderIndex.set(order.id, order);
+  }
+  removeOrder(orderId) {
+    const order = this.orderIndex.get(orderId);
+    if (!order) return false;
+    const book = order.side === "buy" ? this.bids : this.asks;
+    const key = this.toKey(order.price);
+    const levels = book.get(key);
+    if (levels) {
+      const idx = levels.findIndex(o => o.id === orderId);
+      if (idx !== -1) levels.splice(idx, 1);
+      if (levels.length === 0) book.delete(key);
+    }
+    this.orderIndex.delete(orderId);
+    return true;
+  }
+  getSnapshot(depth = 7) {
+    const bidLevels = this.getSortedLevels("bid").slice(0, depth);
+    const askLevels = this.getSortedLevels("ask").slice(0, depth);
+    const bids = bidLevels.map(l => ({
+      price: l.price,
+      size: l.orders.reduce((s, o) => s + o.remainingSize, 0),
+      agentTypes: [...new Set(l.orders.map(o => o.agentType))],
+    }));
+    const asks = askLevels.map(l => ({
+      price: l.price,
+      size: l.orders.reduce((s, o) => s + o.remainingSize, 0),
+      agentTypes: [...new Set(l.orders.map(o => o.agentType))],
+    }));
+    const bestBid = bids[0]?.price ?? 0;
+    const bestAsk = asks[0]?.price ?? 0;
+    const mid = bestBid && bestAsk ? (bestBid + bestAsk) / 2 : bestBid || bestAsk;
+    const spread = Math.max(0, bestAsk - bestBid);
+    const bidDepth = bids.reduce((s, l) => s + l.size, 0);
+    const askDepth = asks.reduce((s, l) => s + l.size, 0);
+    const total = bidDepth + askDepth;
+    const imbalance = total > 0 ? (bidDepth - askDepth) / total : 0;
+    return { bids, asks, bestBid, bestAsk, mid, spread, bidDepth, askDepth, imbalance };
+  }
+  getSortedLevels(side) {
+    const book = side === "bid" ? this.bids : this.asks;
+    const entries = [];
+    for (const [key, orders] of book.entries()) {
+      const live = orders.filter(o => o.remainingSize > 0);
+      if (live.length > 0) entries.push({ price: key / 100, orders: live });
+    }
+    return side === "bid"
+      ? entries.sort((a, b) => b.price - a.price)
+      : entries.sort((a, b) => a.price - b.price);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// EXECUTION ENGINE (latency queue)
+// ═══════════════════════════════════════════════════════════════════════════════
+class ExecutionEngine {
+  constructor() { this.pending = []; }
+  submit(order) { this.pending.push({ order, effectiveAt: order.effectiveAt }); }
+  clearOrderById(orderId) { this.pending = this.pending.filter(p => p.order.id !== orderId); }
+  processTick(book, mid, currentTick) {
+    const now = Date.now();
+    const ready = this.pending
+      .filter(p => now >= p.effectiveAt)
+      .sort((a, b) => a.effectiveAt - b.effectiveAt);
+    this.pending = this.pending.filter(p => now < p.effectiveAt);
+    const fills = [];
+    for (const { order } of ready) {
+      const newFills = order.type === "market"
+        ? book.addMarketOrder(order, mid)
+        : book.addLimitOrder(order);
+      for (const f of newFills) {
+        f.tick = currentTick;
+        f.timestamp = now;
+      }
+      fills.push(...newFills);
+    }
+    return fills;
+  }
+  getPendingCount() { return this.pending.length; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════════════════════════════════════════
+const MAX_HISTORY = 300;
+class Analytics {
+  constructor() {
+    this.tick = 0;
+    this.midPrice = 142.50;
+    this.volatility = 0;
+    this.totalVolume = 0;
+    this.totalFills = 0;
+    this.totalSlippage = 0;
+    this.volRegime = "normal";
+    this.lastJump = 0;
+    this.priceHistory = [];
+    this.mmPnLHistory = [];
+    this.compMMPnLHistory = [];
+    this.predHFTPnLHistory = [];
+    this.hftPnLHistory = [];
+    this.retailPnLHistory = [];
+    this.spreadHistory = [];
+    this.volumeHistory = [];
+  }
+  update(tick, midPrice, volatility, spread, fills, agents, volRegime, jumpMagnitude) {
+    this.tick = tick;
+    this.midPrice = midPrice;
+    this.volatility = volatility;
+    this.volRegime = volRegime;
+    this.lastJump = jumpMagnitude;
+
+    const push = (arr, v) => { arr.push(v); if (arr.length > MAX_HISTORY) arr.shift(); };
+    push(this.priceHistory, +midPrice.toFixed(3));
+    push(this.spreadHistory, +spread.toFixed(4));
+    const tickVol = fills.reduce((s, f) => s + f.size, 0);
+    push(this.volumeHistory, tickVol);
+    this.totalVolume += tickVol;
+    this.totalFills += fills.length;
+    this.totalSlippage += fills.reduce((s, f) => s + f.slippage, 0);
+
+    const sum = (type) => +agents.filter(a => a.type === type).reduce((s, a) => s + a.totalPnL, 0).toFixed(2);
+    push(this.mmPnLHistory, sum("marketMaker"));
+    push(this.compMMPnLHistory, sum("competingMM"));
+    push(this.predHFTPnLHistory, sum("predatoryHFT"));
+    push(this.hftPnLHistory, sum("hft"));
+    push(this.retailPnLHistory, sum("retail"));
+  }
+  getSnapshot() {
+    return {
+      totalVolume: this.totalVolume,
+      totalFills: this.totalFills,
+      priceHistory: this.priceHistory,
+      mmPnLHistory: this.mmPnLHistory,
+      compMMPnLHistory: this.compMMPnLHistory,
+      predHFTPnLHistory: this.predHFTPnLHistory,
+      hftPnLHistory: this.hftPnLHistory,
+      retailPnLHistory: this.retailPnLHistory,
+      spreadHistory: this.spreadHistory,
+      volumeHistory: this.volumeHistory,
+    };
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// AGENT HELPERS
+// ═══════════════════════════════════════════════════════════════════════════════
+let globalOrderId = 0;
+const nextOrderId = (pfx) => `${pfx}-${++globalOrderId}`;
+
+function calcPerf(fillPnLs, peakPnLRef, totalPnL) {
+  const wins = fillPnLs.filter(p => p > 0).length;
+  const losses = fillPnLs.filter(p => p < 0).length;
+  const total = wins + losses;
+  const winRate = total > 0 ? +(wins / total * 100).toFixed(1) : 0;
+  const avgProfitPerTrade = total > 0 ? +(fillPnLs.reduce((a, b) => a + b, 0) / total).toFixed(3) : 0;
+  const peak = Math.max(peakPnLRef.peak, totalPnL);
+  peakPnLRef.peak = peak;
+  const curDD = Math.max(0, +(peak - totalPnL).toFixed(2));
+  if (curDD > peakPnLRef.maxDD) peakPnLRef.maxDD = curDD;
+  return {
+    winRate, avgProfitPerTrade,
+    maxDrawdown: +peakPnLRef.maxDD.toFixed(2),
+    currentDrawdown: curDD,
+    peakPnL: +peak.toFixed(2),
+    winCount: wins, lossCount: losses,
+  };
+}
+
+// ── Primary Market Maker ──
+class MarketMaker {
+  constructor() {
+    this.id = "mm-0"; this.type = "marketMaker";
+    this.position = 0; this.cash = 0; this.avgCost = 142.50;
+    this.realizedPnL = 0; this.spreadCapture = 0; this.adverseSelection = 0;
+    this.fills = 0; this.totalOrders = 0; this.slippage = 0;
+    this.activeBidId = undefined; this.activeAskId = undefined;
+    this.lastQuoteBid = 0; this.lastQuoteAsk = 0; this.lastQuoteTick = -999;
+    this.adaptivePressure = 1.0;
+    this.fillPnLs = [];
+    this.dd = { peak: 0, maxDD: 0 };
+  }
+  getLastQuoteBid() { return this.lastQuoteBid; }
+  getLastQuoteAsk() { return this.lastQuoteAsk; }
+  getState(mid, cfg) {
+    const inventoryPnL = this.position !== 0 ? +(this.position * (mid - this.avgCost)).toFixed(2) : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+    return {
+      id: this.id, type: this.type, displayName: "Primary MM",
+      latencyMs: cfg.mmLatencyMs, position: this.position,
+      cash: +this.cash.toFixed(2), avgCost: +this.avgCost.toFixed(3),
+      realizedPnL: +this.realizedPnL.toFixed(2), inventoryPnL, totalPnL,
+      slippage: +this.slippage.toFixed(2), fills: this.fills,
+      fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf: calcPerf(this.fillPnLs, this.dd, totalPnL),
+      mmBid: +this.lastQuoteBid.toFixed(3), mmAsk: +this.lastQuoteAsk.toFixed(3),
+      mmSpread: +(this.lastQuoteAsk - this.lastQuoteBid).toFixed(3),
+      spreadCapture: +this.spreadCapture.toFixed(2),
+      adverseSelection: +this.adverseSelection.toFixed(2),
+    };
+  }
+  decideTick(tick, book, volatility, cfg) {
+    if (tick - this.lastQuoteTick < cfg.mmQuoteRefreshTicks) return { cancels: [], orders: [] };
+    this.lastQuoteTick = tick;
+    this.adaptivePressure = Math.max(1.0, this.adaptivePressure * 0.96);
+    const mid = book.mid || 142.50;
+    const inv = this.position;
+    const invRatio = Math.abs(inv) / cfg.maxInventory;
+    const invPressureMult = invRatio > 0.6 ? 1 + (invRatio - 0.6) * 5 : 1;
+    const halfSpread = Math.max(
+      cfg.baseSpread,
+      (cfg.baseSpread + cfg.k1Volatility * volatility + cfg.k2Inventory * Math.abs(inv) * invPressureMult) * this.adaptivePressure
+    );
+    const bias = cfg.k3Bias * inv * (invRatio > 0.5 ? 2.0 : 1.0);
+    const bidPrice = Math.round((mid - halfSpread - bias) * 100) / 100;
+    const askPrice = Math.round((mid + halfSpread - bias) * 100) / 100;
+    if (bidPrice >= askPrice) return { cancels: [], orders: [] };
+
+    const now = Date.now();
+    const cancels = [];
+    if (this.activeBidId) cancels.push(this.activeBidId);
+    if (this.activeAskId) cancels.push(this.activeAskId);
+    const bidId = nextOrderId("mm");
+    const askId = nextOrderId("mm");
+    this.activeBidId = bidId; this.activeAskId = askId;
+    this.lastQuoteBid = bidPrice; this.lastQuoteAsk = askPrice;
+    this.totalOrders += 2;
+
+    const mk = (id, side, price) => ({
+      id, agentId: this.id, agentType: "marketMaker", side, type: "limit",
+      price, size: cfg.mmQuoteSize, remainingSize: cfg.mmQuoteSize,
+      submittedAt: now, effectiveAt: now + cfg.mmLatencyMs,
+    });
+    return { cancels, orders: [mk(bidId, "buy", bidPrice), mk(askId, "sell", askPrice)] };
+  }
+  onFill(fill, mid, cfg) {
+    this.fills++;
+    const isMaker = fill.makerAgentId === this.id;
+    const side = isMaker ? (fill.side === "buy" ? "sell" : "buy") : fill.side;
+    const { price, size } = fill;
+    let fillPnL = 0;
+
+    if (side === "buy") {
+      const prevPos = this.position;
+      this.position += size;
+      this.avgCost = prevPos <= 0 ? price : +(((Math.abs(prevPos) * this.avgCost) + price * size) / (Math.abs(prevPos) + size)).toFixed(3);
+      this.cash -= price * size;
+      const capture = +(Math.max(0, mid - price) * size).toFixed(2);
+      this.spreadCapture += capture;
+      this.realizedPnL += capture;
+      fillPnL = capture;
+    } else {
+      const prevPos = this.position;
+      this.position -= size;
+      this.cash += price * size;
+      const capture = +(Math.max(0, price - mid) * size).toFixed(2);
+      this.spreadCapture += capture;
+      if (Math.abs(prevPos) >= size && prevPos > 0) {
+        const realized = +((price - this.avgCost) * size).toFixed(2);
+        this.realizedPnL += realized;
+        fillPnL = realized;
+      } else {
+        this.realizedPnL += capture;
+        fillPnL = capture;
+      }
+    }
+    this.adverseSelection += fill.slippage * size * 0.01;
+    if (fill.takerAgentType === "predatoryHFT") this.adaptivePressure = Math.min(3.0, this.adaptivePressure + 0.15);
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 500) this.fillPnLs.shift();
+
+    if (Math.abs(this.position) > cfg.maxInventory) {
+      const excess = Math.abs(this.position) - cfg.maxInventory;
+      const penalty = excess * 0.006;
+      this.slippage += penalty; this.realizedPnL -= penalty;
+      this.position = this.position > 0 ? cfg.maxInventory : -cfg.maxInventory;
+    }
+  }
+}
+
+// ── Competing Market Maker ──
+class CompetingMM {
+  constructor(profile) {
+    this.type = "competingMM"; this.profile = profile; this.id = profile.id;
+    this.position = 0; this.cash = 0; this.avgCost = 142.50;
+    this.realizedPnL = 0; this.spreadCapture = 0;
+    this.fills = 0; this.totalOrders = 0; this.slippage = 0;
+    this.activeBidId = undefined; this.activeAskId = undefined;
+    this.lastQuoteBid = 0; this.lastQuoteAsk = 0; this.lastQuoteTick = -999;
+    this.adaptiveFactor = 1.0;
+    this.fillPnLs = [];
+    this.dd = { peak: 0, maxDD: 0 };
+  }
+  getState(mid, cfg) {
+    const inventoryPnL = this.position !== 0 ? +(this.position * (mid - this.avgCost)).toFixed(2) : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+    return {
+      id: this.id, type: this.type, displayName: this.profile.displayName,
+      latencyMs: +(cfg.mmLatencyMs * this.profile.latencyMultiplier).toFixed(2),
+      position: this.position, cash: +this.cash.toFixed(2), avgCost: +this.avgCost.toFixed(3),
+      realizedPnL: +this.realizedPnL.toFixed(2), inventoryPnL, totalPnL,
+      slippage: +this.slippage.toFixed(2), fills: this.fills,
+      fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf: calcPerf(this.fillPnLs, this.dd, totalPnL),
+      mmBid: +this.lastQuoteBid.toFixed(3), mmAsk: +this.lastQuoteAsk.toFixed(3),
+      mmSpread: +(this.lastQuoteAsk - this.lastQuoteBid).toFixed(3),
+      spreadCapture: +this.spreadCapture.toFixed(2),
+    };
+  }
+  decideTick(tick, book, volatility, cfg) {
+    const p = this.profile;
+    const refreshTicks = cfg.mmQuoteRefreshTicks + Math.floor(p.latencyMultiplier);
+    if (tick - this.lastQuoteTick < refreshTicks) return { cancels: [], orders: [] };
+    this.lastQuoteTick = tick;
+    const mid = book.mid || 142.50;
+    const adaptMult = p.adaptiveSpread ? this.adaptiveFactor : 1.0;
+    const halfSpread = Math.max(
+      cfg.baseSpread * p.spreadMultiplier * adaptMult,
+      cfg.baseSpread * p.spreadMultiplier * adaptMult +
+      cfg.k1Volatility * p.k1Multiplier * volatility +
+      cfg.k2Inventory * p.k2Multiplier * Math.abs(this.position)
+    );
+    const bias = cfg.k3Bias * p.k3Multiplier * this.position;
+    const bidPrice = Math.round((mid - halfSpread - bias) * 100) / 100;
+    const askPrice = Math.round((mid + halfSpread - bias) * 100) / 100;
+    if (bidPrice >= askPrice) return { cancels: [], orders: [] };
+
+    const now = Date.now();
+    const latMs = cfg.mmLatencyMs * p.latencyMultiplier;
+    const cancels = [];
+    if (this.activeBidId) cancels.push(this.activeBidId);
+    if (this.activeAskId) cancels.push(this.activeAskId);
+    const bidId = nextOrderId(p.id);
+    const askId = nextOrderId(p.id);
+    this.activeBidId = bidId; this.activeAskId = askId;
+    this.lastQuoteBid = bidPrice; this.lastQuoteAsk = askPrice;
+    this.totalOrders += 2;
+    const sz = Math.floor(cfg.mmQuoteSize * p.quoteSizeMultiplier);
+    const mk = (id, side, price) => ({
+      id, agentId: this.id, agentType: "competingMM", side, type: "limit",
+      price, size: sz, remainingSize: sz, submittedAt: now, effectiveAt: now + latMs,
+    });
+    return { cancels, orders: [mk(bidId, "buy", bidPrice), mk(askId, "sell", askPrice)] };
+  }
+  onFill(fill, mid, cfg) {
+    this.fills++;
+    const isMaker = fill.makerAgentId === this.id;
+    const side = isMaker ? (fill.side === "buy" ? "sell" : "buy") : fill.side;
+    const { price, size } = fill;
+    const maxInv = cfg.maxInventory * this.profile.maxInventoryMultiplier;
+    let fillPnL = 0;
+
+    if (side === "buy") {
+      this.avgCost = this.position === 0 ? price : +(((Math.abs(this.position) * this.avgCost) + price * size) / (Math.abs(this.position) + size)).toFixed(3);
+      this.position += size; this.cash -= price * size;
+      const capture = +(Math.max(0, mid - price) * size).toFixed(2);
+      this.spreadCapture += capture; fillPnL = capture;
+    } else {
+      this.position -= size; this.cash += price * size;
+      const capture = +(Math.max(0, price - mid) * size).toFixed(2);
+      this.spreadCapture += capture;
+      this.realizedPnL += +((price - this.avgCost) * size).toFixed(2);
+      fillPnL = capture;
+    }
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 300) this.fillPnLs.shift();
+    if (this.profile.adaptiveSpread) {
+      const recentAdverse = this.fillPnLs.slice(-10).filter(p => p < 0).length;
+      this.adaptiveFactor = 1.0 + recentAdverse * 0.08;
+    }
+    if (Math.abs(this.position) > maxInv) {
+      const excess = Math.abs(this.position) - maxInv;
+      const penalty = excess * 0.006;
+      this.slippage += penalty; this.realizedPnL -= penalty;
+      this.position = this.position > 0 ? maxInv : -maxInv;
+    }
+  }
+}
+
+// ── Predatory HFT ──
+class PredatoryHFT {
+  constructor() {
+    this.id = "pred-0"; this.type = "predatoryHFT";
+    this.position = 0; this.cash = 0; this.avgCost = 0;
+    this.realizedPnL = 0; this.fills = 0; this.totalOrders = 0; this.slippage = 0;
+    this.lastMmBid = 0; this.lastMmAsk = 0;
+    this.recentFillSides = []; this.signalHistory = []; this.activeSignals = []; this.lastSignal = 0;
+    this.positionOpenedAt = 0; this.MAX_HOLD_TICKS = 6; this.MAX_POSITION = 600;
+    this.cooldown = 0; this.fillPnLs = [];
+    this.dd = { peak: 0, maxDD: 0 };
+  }
+  observeFill(fill) {
+    this.recentFillSides.push(fill.side);
+    if (this.recentFillSides.length > 12) this.recentFillSides.shift();
+  }
+  getState(mid, latencyMs) {
+    const inventoryPnL = this.position !== 0 && this.avgCost > 0 ? +(this.position * (mid - this.avgCost)).toFixed(2) : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+    return {
+      id: this.id, type: this.type, displayName: "Predatory HFT",
+      latencyMs: +latencyMs.toFixed(2), position: this.position,
+      cash: +this.cash.toFixed(2), avgCost: +this.avgCost.toFixed(3),
+      realizedPnL: +this.realizedPnL.toFixed(2), inventoryPnL, totalPnL,
+      slippage: +this.slippage.toFixed(2), fills: this.fills,
+      fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf: calcPerf(this.fillPnLs, this.dd, totalPnL),
+      signalStrength: +this.lastSignal.toFixed(3),
+      activeSignals: [...this.activeSignals],
+      predSignalHistory: this.signalHistory.slice(-60),
+    };
+  }
+  decideTick(tick, book, mmBid, mmAsk, cfg) {
+    if (this.cooldown > 0) { this.cooldown--; return []; }
+    if (this.position !== 0 && tick - this.positionOpenedAt >= this.MAX_HOLD_TICKS) {
+      return this.liquidate(book, cfg);
+    }
+    const signals = [];
+    if (this.recentFillSides.length >= 5) {
+      const recent = this.recentFillSides.slice(-8);
+      const buys = recent.filter(s => s === "buy").length;
+      const sells = recent.filter(s => s === "sell").length;
+      signals.push({ name: "MOM", value: (buys - sells) / recent.length, weight: 0.35 });
+    }
+    signals.push({ name: "IMB", value: book.imbalance, weight: 0.30 });
+    if (this.lastMmBid > 0 && this.lastMmAsk > 0) {
+      const quoteDrift = ((mmBid - this.lastMmBid) + (mmAsk - this.lastMmAsk)) / 2;
+      signals.push({ name: "FADE", value: Math.max(-1, Math.min(1, quoteDrift / 0.02)), weight: 0.20 });
+    }
+    if (book.spread < 0.015 && this.recentFillSides.length >= 3) {
+      const recentBuys = this.recentFillSides.slice(-3).filter(s => s === "buy").length;
+      signals.push({ name: "COMP", value: (recentBuys / 3) * 2 - 1, weight: 0.15 });
+    }
+
+    const totalWeight = signals.reduce((s, sg) => s + sg.weight, 0);
+    const composite = totalWeight > 0 ? signals.reduce((s, sg) => s + sg.value * sg.weight, 0) / totalWeight : 0;
+    this.lastSignal = composite;
+    this.signalHistory.push(+composite.toFixed(3));
+    if (this.signalHistory.length > 80) this.signalHistory.shift();
+
+    this.activeSignals = signals
+      .filter(sg => Math.abs(sg.value) > 0.2)
+      .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+      .map(sg => `${sg.name}:${sg.value > 0 ? "+" : ""}${sg.value.toFixed(2)}`);
+
+    const threshold = 1.1 - cfg.predatoryAggressiveness * 0.7;
+    if (Math.abs(composite) <= threshold) return [];
+
+    const side = composite > 0 ? "buy" : "sell";
+    if (side === "buy" && this.position < 0) return this.liquidate(book, cfg);
+    if (side === "sell" && this.position > 0) return this.liquidate(book, cfg);
+    if (Math.abs(this.position) >= this.MAX_POSITION) return [];
+
+    const intensity = Math.min(1, Math.abs(composite) / 0.6);
+    const size = Math.floor(100 + intensity * 300);
+    this.lastMmBid = mmBid; this.lastMmAsk = mmAsk;
+    this.totalOrders++; this.cooldown = 2;
+    if (this.position === 0) this.positionOpenedAt = tick;
+
+    const now = Date.now();
+    return [{
+      id: nextOrderId("pred"), agentId: this.id, agentType: "predatoryHFT",
+      side, type: "market",
+      price: side === "buy" ? book.bestAsk * 1.0005 : book.bestBid * 0.9995,
+      size, remainingSize: size, submittedAt: now, effectiveAt: now + cfg.mmLatencyMs * 0.3,
+    }];
+  }
+  liquidate(book, cfg) {
+    if (this.position === 0) return [];
+    const side = this.position > 0 ? "sell" : "buy";
+    const size = Math.abs(this.position);
+    this.cooldown = 4; this.totalOrders++;
+    const now = Date.now();
+    return [{
+      id: nextOrderId("pred"), agentId: this.id, agentType: "predatoryHFT",
+      side, type: "market",
+      price: side === "buy" ? book.bestAsk * 1.001 : book.bestBid * 0.999,
+      size, remainingSize: size, submittedAt: now, effectiveAt: now + cfg.mmLatencyMs * 0.3,
+    }];
+  }
+  onFill(fill, mid) {
+    this.fills++;
+    const isTaker = fill.takerAgentId === this.id;
+    const side = isTaker ? fill.side : (fill.side === "buy" ? "sell" : "buy");
+    const { price, size } = fill;
+    let fillPnL = 0;
+
+    if (side === "buy") {
+      const prevPos = this.position;
+      this.avgCost = prevPos <= 0 ? price : +(((prevPos * this.avgCost) + price * size) / (prevPos + size)).toFixed(3);
+      this.position += size; this.cash -= price * size;
+      this.slippage += Math.max(0, price - mid) * size;
+    } else {
+      if (this.position > 0) {
+        const closed = Math.min(size, this.position);
+        fillPnL = +((price - this.avgCost) * closed).toFixed(2);
+        this.realizedPnL += fillPnL;
+      } else if (this.position < 0) {
+        const closed = Math.min(size, Math.abs(this.position));
+        fillPnL = +((this.avgCost - price) * closed).toFixed(2);
+        this.realizedPnL += fillPnL;
+      }
+      this.position -= size; this.cash += price * size;
+      this.slippage += Math.max(0, mid - price) * size;
+    }
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 300) this.fillPnLs.shift();
+  }
+}
+
+// ── Standard HFT Agent ──
+class HFTAgent {
+  constructor(idx) {
+    this.idx = idx; this.id = `hft-${idx}`; this.type = "hft";
+    this.position = 0; this.cash = 0; this.avgCost = 0;
+    this.realizedPnL = 0; this.fills = 0; this.totalOrders = 0; this.slippage = 0;
+    this.cooldown = 0; this.recentPrices = []; this.fillPnLs = [];
+    this.dd = { peak: 0, maxDD: 0 };
+  }
+  getState(mid, latencyMs) {
+    const inventoryPnL = this.position !== 0 && this.avgCost > 0 ? +(this.position * (mid - this.avgCost)).toFixed(2) : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+    return {
+      id: this.id, type: this.type, displayName: `HFT ${this.idx}`,
+      latencyMs, position: this.position,
+      cash: +this.cash.toFixed(2), avgCost: +this.avgCost.toFixed(3),
+      realizedPnL: +this.realizedPnL.toFixed(2), inventoryPnL, totalPnL,
+      slippage: +this.slippage.toFixed(2), fills: this.fills,
+      fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf: calcPerf(this.fillPnLs, this.dd, totalPnL),
+    };
+  }
+  decideTick(tick, book, cfg) {
+    this.recentPrices.push(book.mid);
+    if (this.recentPrices.length > 20) this.recentPrices.shift();
+    if (this.cooldown > 0) { this.cooldown--; return []; }
+    if (tick % 2 !== this.idx % 2) return [];
+    const { imbalance, bestBid, bestAsk, mid } = book;
+    let side = null;
+    if (Math.abs(this.position) > 800) side = this.position > 0 ? "sell" : "buy";
+    else if (Math.abs(imbalance) > cfg.hftImbalanceThreshold) side = imbalance > 0 ? "buy" : "sell";
+    else if (this.recentPrices.length >= 10) {
+      const avg = this.recentPrices.slice(-10).reduce((a, b) => a + b, 0) / 10;
+      const dev = (mid - avg) / avg;
+      if (dev > 0.0008) side = "sell";
+      else if (dev < -0.0008) side = "buy";
+    }
+    if (!side) return [];
+    const size = Math.floor(100 + Math.random() * 300);
+    const now = Date.now();
+    this.cooldown = 3 + Math.floor(Math.random() * 4);
+    this.totalOrders++;
+    return [{
+      id: nextOrderId(`hft-${this.idx}`), agentId: this.id, agentType: "hft",
+      side, type: "market",
+      price: side === "buy" ? bestAsk * 1.0005 : bestBid * 0.9995,
+      size, remainingSize: size, submittedAt: now, effectiveAt: now + cfg.hftLatencyMs,
+    }];
+  }
+  onFill(fill, mid) {
+    this.fills++;
+    const isTaker = fill.takerAgentId === this.id;
+    const side = isTaker ? fill.side : (fill.side === "buy" ? "sell" : "buy");
+    const { price, size } = fill;
+    let fillPnL = 0;
+    if (side === "buy") {
+      this.avgCost = this.position <= 0 ? price : +(((this.position * this.avgCost) + price * size) / (this.position + size)).toFixed(3);
+      this.position += size; this.cash -= price * size;
+      this.slippage += Math.max(0, price - mid) * size;
+    } else {
+      if (this.position > 0) {
+        fillPnL = +((price - this.avgCost) * Math.min(size, this.position)).toFixed(2);
+        this.realizedPnL += fillPnL;
+      }
+      this.position -= size; this.cash += price * size;
+      this.slippage += Math.max(0, mid - price) * size;
+    }
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 200) this.fillPnLs.shift();
+  }
+}
+
+// ── Retail Trader ──
+class RetailTrader {
+  constructor(idx) {
+    this.idx = idx; this.id = `retail-${idx}`; this.type = "retail";
+    this.position = 0; this.cash = 0; this.avgCost = 0;
+    this.realizedPnL = 0; this.fills = 0; this.totalOrders = 0; this.slippage = 0;
+    this.nextTradeTick = Math.floor(Math.random() * 10);
+    this.lastPrices = []; this.fillPnLs = [];
+    this.dd = { peak: 0, maxDD: 0 };
+  }
+  getState(mid, latencyMs) {
+    const inventoryPnL = this.position !== 0 && this.avgCost > 0 ? +(this.position * (mid - this.avgCost)).toFixed(2) : 0;
+    const totalPnL = +(this.realizedPnL + inventoryPnL).toFixed(2);
+    return {
+      id: this.id, type: this.type, displayName: `Retail ${this.idx}`,
+      latencyMs, position: this.position,
+      cash: +this.cash.toFixed(2), avgCost: +this.avgCost.toFixed(3),
+      realizedPnL: +this.realizedPnL.toFixed(2), inventoryPnL, totalPnL,
+      slippage: +this.slippage.toFixed(2), fills: this.fills,
+      fillRate: this.totalOrders > 0 ? +((this.fills / this.totalOrders) * 100).toFixed(1) : 0,
+      perf: calcPerf(this.fillPnLs, this.dd, totalPnL),
+    };
+  }
+  decideTick(tick, book, cfg) {
+    this.lastPrices.push(book.mid);
+    if (this.lastPrices.length > 10) this.lastPrices.shift();
+    if (tick < this.nextTradeTick) return [];
+    let momentumBias = 0;
+    if (this.lastPrices.length >= 5) {
+      const old = this.lastPrices[this.lastPrices.length - 5];
+      const cur = this.lastPrices[this.lastPrices.length - 1];
+      momentumBias = cur > old ? 0.15 : cur < old ? -0.15 : 0;
+    }
+    const side = Math.random() < 0.5 + momentumBias ? "buy" : "sell";
+    const size = Math.floor(50 + Math.random() * 450);
+    const now = Date.now();
+    this.nextTradeTick = tick + Math.floor(8 + Math.random() * 25);
+    this.totalOrders++;
+    return [{
+      id: nextOrderId(`retail-${this.idx}`), agentId: this.id, agentType: "retail",
+      side, type: "market",
+      price: side === "buy" ? book.bestAsk * 1.001 : book.bestBid * 0.999,
+      size, remainingSize: size, submittedAt: now, effectiveAt: now + cfg.retailLatencyMs,
+    }];
+  }
+  onFill(fill, mid) {
+    this.fills++;
+    const isTaker = fill.takerAgentId === this.id;
+    const side = isTaker ? fill.side : (fill.side === "buy" ? "sell" : "buy");
+    const { price, size } = fill;
+    let fillPnL = 0;
+    if (side === "buy") {
+      this.avgCost = this.position <= 0 ? price : +(((this.position * this.avgCost) + price * size) / (this.position + size)).toFixed(3);
+      this.position += size; this.cash -= price * size;
+      this.slippage += Math.max(0, price - mid) * size;
+    } else {
+      if (this.position > 0) {
+        fillPnL = +((price - this.avgCost) * Math.min(size, this.position)).toFixed(2);
+        this.realizedPnL += fillPnL;
+      }
+      this.position -= size; this.cash += price * size;
+      this.slippage += Math.max(0, mid - price) * size;
+    }
+    this.fillPnLs.push(fillPnL);
+    if (this.fillPnLs.length > 200) this.fillPnLs.shift();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SIMULATOR
+// ═══════════════════════════════════════════════════════════════════════════════
+class Simulator {
+  constructor() {
+    this.config = { ...DEFAULT_CONFIG };
+    this.resetState();
+  }
+  resetState() {
+    this.tick = 0;
+    this.book = new OrderBook();
+    this.priceEngine = new PriceEngine(142.50);
+    this.execEngine = new ExecutionEngine();
+    this.analytics = new Analytics();
+    this.marketMaker = new MarketMaker();
+    this.adversePressure = 0;
+    this.ADVERSE_DECAY = 0.72;
+    this.recentTrades = [];
+    this.initAgents();
+  }
+  initAgents() {
+    this.retailTraders = Array.from({ length: this.config.numRetailTraders }, (_, i) => new RetailTrader(i));
+    this.hftAgents = Array.from({ length: this.config.numHftAgents }, (_, i) => new HFTAgent(i));
+    this.competingMMs = CMM_PROFILES.slice(0, this.config.numCompetingMMs).map(p => new CompetingMM(p));
+    this.predatoryHFT = new PredatoryHFT();
+    this.adversePressure = 0;
+  }
+  updateConfig(partial) {
+    const needsReinit =
+      (partial.numCompetingMMs !== undefined && partial.numCompetingMMs !== this.config.numCompetingMMs) ||
+      (partial.numHftAgents !== undefined && partial.numHftAgents !== this.config.numHftAgents) ||
+      (partial.numRetailTraders !== undefined && partial.numRetailTraders !== this.config.numRetailTraders);
+    this.config = { ...this.config, ...partial };
+    if (needsReinit) this.initAgents();
+  }
+  step() {
+    this.tick++;
+    const cfg = this.config;
+
+    this.priceEngine.addPressure(this.adversePressure);
+    const newMid = this.priceEngine.step(cfg.volatility, cfg.jumpFrequency, cfg.jumpMagnitude, cfg.volatilityClustering);
+    const volatility = this.priceEngine.getVolatility();
+    const volRegime = this.priceEngine.getVolatilityRegime();
+    const jumpOccurred = this.priceEngine.jumpOccurredThisTick;
+    const jumpMagnitude = this.priceEngine.lastJumpMagnitude;
+    this.adversePressure *= this.ADVERSE_DECAY;
+
+    const bookSnap = this.book.getSnapshot(7);
+    const mid = bookSnap.mid > 0 ? bookSnap.mid : newMid;
+
+    // Primary MM
+    const mmD = this.marketMaker.decideTick(this.tick, bookSnap, volatility, cfg);
+    for (const id of mmD.cancels) { this.book.removeOrder(id); this.execEngine.clearOrderById(id); }
+    for (const o of mmD.orders) this.execEngine.submit(o);
+
+    // Competing MMs
+    for (const cmm of this.competingMMs) {
+      const d = cmm.decideTick(this.tick, bookSnap, volatility, cfg);
+      for (const id of d.cancels) { this.book.removeOrder(id); this.execEngine.clearOrderById(id); }
+      for (const o of d.orders) this.execEngine.submit(o);
+    }
+
+    // Predatory HFT
+    for (const o of this.predatoryHFT.decideTick(this.tick, bookSnap, this.marketMaker.getLastQuoteBid(), this.marketMaker.getLastQuoteAsk(), cfg)) {
+      this.execEngine.submit(o);
+    }
+
+    // Standard HFT
+    for (const hft of this.hftAgents) {
+      for (const o of hft.decideTick(this.tick, bookSnap, cfg)) this.execEngine.submit(o);
+    }
+
+    // Retail Traders
+    for (const rt of this.retailTraders) {
+      for (const o of rt.decideTick(this.tick, bookSnap, cfg)) this.execEngine.submit(o);
+    }
+
+    // Execute ready orders
+    const fills = this.execEngine.processTick(this.book, mid, this.tick);
+    let adverseAccum = 0;
+
+    for (const fill of fills) {
+      this.predatoryHFT.observeFill(fill);
+      if (fill.makerAgentId === this.marketMaker.id || fill.takerAgentId === this.marketMaker.id) {
+        this.marketMaker.onFill(fill, mid, cfg);
+      }
+      if (fill.makerAgentId === this.predatoryHFT.id || fill.takerAgentId === this.predatoryHFT.id) {
+        this.predatoryHFT.onFill(fill, mid);
+      }
+      for (const cmm of this.competingMMs) {
+        if (fill.makerAgentId === cmm.id || fill.takerAgentId === cmm.id) cmm.onFill(fill, mid, cfg);
+      }
+      for (const hft of this.hftAgents) {
+        if (fill.makerAgentId === hft.id || fill.takerAgentId === hft.id) hft.onFill(fill, mid);
+      }
+      for (const rt of this.retailTraders) {
+        if (fill.makerAgentId === rt.id || fill.takerAgentId === rt.id) rt.onFill(fill, mid);
+      }
+
+      if (fill.makerAgentId === this.marketMaker.id) {
+        const dir = fill.side === "buy" ? 1 : -1;
+        const mult = fill.takerAgentType === "predatoryHFT" ? 2.5 : 1.0;
+        adverseAccum += dir * fill.size * cfg.adverseSelectionStrength * mult / 5000;
+      }
+      if (fill.size > 300) {
+        const dir = fill.side === "buy" ? 1 : -1;
+        adverseAccum += dir * fill.size * cfg.priceImpactFactor;
+      }
+
+      this.recentTrades.unshift({
+        id: fill.id, tick: fill.tick, price: fill.price, size: fill.size, side: fill.side,
+        isToxic: fill.takerAgentType === "predatoryHFT" || fill.makerAgentType === "predatoryHFT",
+      });
+    }
+    this.adversePressure += adverseAccum;
+    this.recentTrades = this.recentTrades.slice(0, 30);
+
+    const agents = this.getAllAgents(mid);
+    const freshBook = this.book.getSnapshot(7);
+    this.analytics.update(this.tick, mid, volatility, freshBook.spread, fills, agents, volRegime, jumpMagnitude);
+
+    return {
+      tick: this.tick,
+      midPrice: +(freshBook.mid || this.priceEngine.getPrice()).toFixed(3),
+      volatility: +volatility.toFixed(4),
+      volRegime,
+      jumpOccurred,
+      jumpMagnitude: +jumpMagnitude.toFixed(4),
+      adversePressure: +this.adversePressure.toFixed(5),
+      pendingCount: this.execEngine.getPendingCount(),
+      orderBook: freshBook,
+      recentTrades: this.recentTrades.slice(0, 24),
+      agents,
+      analytics: this.analytics.getSnapshot(),
+      config: { ...this.config },
+    };
+  }
+  getAllAgents(mid) {
+    const cfg = this.config;
+    return [
+      this.marketMaker.getState(mid, cfg),
+      this.predatoryHFT.getState(mid, cfg.mmLatencyMs * 0.3),
+      ...this.competingMMs.map(c => c.getState(mid, cfg)),
+      ...this.hftAgents.map(a => a.getState(mid, cfg.hftLatencyMs)),
+      ...this.retailTraders.map(a => a.getState(mid, cfg.retailLatencyMs)),
+    ];
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UI & RENDERING
+// ═══════════════════════════════════════════════════════════════════════════════
+const sim = new Simulator();
+let running = true;
+let timer = null;
+let chartTab = "price";
+let lastSnap = null;
+let shockTimeout = null;
+let showCompMM = true, showHFT = true, showRetail = false;
+
+const $ = (id) => document.getElementById(id);
+const fmt2 = (n) => n.toFixed(2);
+const fmt3 = (n) => n.toFixed(3);
+const fmtK = (n) => Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(1)}k` : n.toFixed(0);
+const fmtMoney = (n) => `${n >= 0 ? "+" : "-"}$${Math.abs(n).toFixed(2)}`;
+const pnlStyle = (n) => n > 0 ? "color:var(--success)" : n < 0 ? "color:var(--error)" : "color:var(--muted-foreground)";
+
+function cssVar(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+// ── Build Config Sliders ──
+const SLIDER_GROUPS = [
+  {
+    title: "Price Engine",
+    items: [
+      ["Volatility", "volatility", 0.005, 0.10, 0.005, v => `${(v * 100).toFixed(2)}%`],
+      ["GARCH Clustering", "volatilityClustering", 0.30, 0.97, 0.01, v => v.toFixed(2)],
+      ["Jump Frequency", "jumpFrequency", 0, 0.10, 0.005, v => `${(v * 100).toFixed(1)}%`],
+      ["Jump Magnitude", "jumpMagnitude", 1.5, 12, 0.5, v => `${v.toFixed(1)}×σ`],
+      ["Adverse Selection", "adverseSelectionStrength", 0, 3, 0.1, v => v.toFixed(2)],
+    ],
+  },
+  {
+    title: "Market Maker",
+    items: [
+      ["Base Spread $", "baseSpread", 0.002, 0.05, 0.001, v => `$${fmt3(v)}`],
+      ["k₁ Vol Sensitivity", "k1Volatility", 0.1, 6.0, 0.1, v => v.toFixed(1)],
+      ["k₂ Inv Sensitivity", "k2Inventory", 0, 0.00005, 0.000001, v => v.toExponential(1)],
+      ["MM Quote Size", "mmQuoteSize", 100, 2000, 100, v => fmtK(v)],
+      ["MM Latency ms", "mmLatencyMs", 0.1, 10, 0.1, v => `${v.toFixed(1)}ms`],
+    ],
+  },
+  {
+    title: "Agents & Speed",
+    items: [
+      ["Pred. Aggressiveness", "predatoryAggressiveness", 0, 1, 0.05, v => `${(v * 100).toFixed(0)}%`],
+      ["Competing MMs", "numCompetingMMs", 0, 3, 1, v => v.toFixed(0)],
+      ["HFT Latency ms", "hftLatencyMs", 0.5, 20, 0.5, v => `${v}ms`],
+      ["Retail Latency ms", "retailLatencyMs", 10, 500, 10, v => `${v}ms`],
+      ["Tick Interval ms", "tickIntervalMs", 50, 1000, 50, v => `${v}ms`],
+    ],
+  },
+];
+
+function buildSliders() {
+  const container = $("slidersContainer");
+  container.innerHTML = SLIDER_GROUPS.map(g => `
+    <div class="space-y-2">
+      <div class="font-semibold text-[var(--primary)] uppercase tracking-wider">${g.title}</div>
+      ${g.items.map(([label, key, min, max, step]) => `
+        <div class="flex items-center gap-2">
+          <label for="sld-${key}" class="w-32 shrink-0 text-[var(--muted-foreground)]">${label}</label>
+          <input id="sld-${key}" type="range" min="${min}" max="${max}" step="${step}" value="${sim.config[key]}"
+            class="flex-1 accent-[var(--primary)] min-w-0" />
+          <span id="val-${key}" class="w-16 text-right font-mono tabular font-medium"></span>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+
+  for (const g of SLIDER_GROUPS) {
+    for (const [, key, , , , fmt] of g.items) {
+      const inp = $(`sld-${key}`);
+      const lbl = $(`val-${key}`);
+      lbl.textContent = fmt(sim.config[key]);
+      inp.addEventListener("input", () => {
+        const val = parseFloat(inp.value);
+        lbl.textContent = fmt(val);
+        sim.updateConfig({ [key]: val });
+        if (key === "tickIntervalMs" && running) restartLoop();
+      });
+    }
+  }
+}
+
+// ── Canvas Chart Rendering (Retina + Live Theme Sync) ──
+function prepareCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(100, Math.floor(rect.width));
+  const h = Math.max(40, Math.floor(rect.height));
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function drawMainChart(snap) {
+  const canvas = $("mainChart");
+  if (!snap || !canvas) return;
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const { analytics } = snap;
+  const padL = 56, padR = 12, padT = 12, padB = 22;
+  const cw = w - padL - padR, ch = h - padT - padB;
+  if (cw <= 10 || ch <= 10) return;
+
+  const gridColor = cssVar("--border", "#334155");
+  const textColor = cssVar("--muted-foreground", "#94a3b8");
+  const fgColor = cssVar("--foreground", "#e2e8f0");
+  const c1 = cssVar("--chart-1", "#6366f1");
+  const c2 = cssVar("--chart-2", "#10b981");
+  const c3 = cssVar("--chart-3", "#f59e0b");
+  const c4 = cssVar("--chart-4", "#06b6d4");
+  const c5 = cssVar("--error", "#ef4444");
+
+  let series = [];
+  let isBars = false;
+  let yFmt = (v) => v.toFixed(2);
+  let showZero = false;
+
+  if (chartTab === "price") {
+    series = [{ label: "Mid Price", data: analytics.priceHistory, color: c1, fill: true }];
+    yFmt = (v) => `$${v.toFixed(2)}`;
+  } else if (chartTab === "pnl") {
+    showZero = true;
+    series = [
+      { label: "Primary MM", data: analytics.mmPnLHistory, color: c1 },
+      { label: "Competing MM", data: analytics.compMMPnLHistory, color: c4 },
+      { label: "Predatory HFT", data: analytics.predHFTPnLHistory, color: c5 },
+      { label: "Standard HFT", data: analytics.hftPnLHistory, color: c2 },
+      { label: "Retail", data: analytics.retailPnLHistory, color: textColor },
+    ];
+    yFmt = (v) => `$${Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0)}`;
+  } else if (chartTab === "spread") {
+    series = [{ label: "Bid-Ask Spread", data: analytics.spreadHistory, color: c3, fill: true }];
+    yFmt = (v) => `$${v.toFixed(3)}`;
+  } else {
+    isBars = true;
+    series = [{ label: "Tick Volume", data: analytics.volumeHistory, color: c2 }];
+    yFmt = (v) => fmtK(v);
+  }
+
+  $("chartLegend").innerHTML = series.map(s =>
+    `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${s.color}"></span><span>${s.label}</span></span>`
+  ).join("");
+
+  const allVals = series.flatMap(s => s.data);
+  if (allVals.length < 2) {
+    ctx.fillStyle = textColor;
+    ctx.font = "12px ui-monospace, monospace";
+    ctx.fillText("Collecting ticks…", padL + 10, padT + ch / 2);
+    return;
+  }
+
+  let minV = Math.min(...allVals);
+  let maxV = Math.max(...allVals);
+  if (isBars) minV = 0;
+  if (showZero) { minV = Math.min(minV, 0); maxV = Math.max(maxV, 0); }
+  const span = maxV - minV || 1;
+  if (!isBars) { minV -= span * 0.08; maxV += span * 0.08; if (chartTab === "spread") minV = Math.max(0, minV); }
+  const range = maxV - minV || 1;
+
+  const yOf = (v) => padT + ch - ((v - minV) / range) * ch;
+  const xOf = (i, len) => padL + (len <= 1 ? cw : (i / (len - 1)) * cw);
+
+  // Horizontal grid + Y labels
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 1;
+  ctx.fillStyle = textColor;
+  ctx.font = "11px ui-monospace, SFMono-Regular, monospace";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const val = minV + (range * i) / 4;
+    const y = yOf(val);
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillText(yFmt(val), padL - 6, y);
+  }
+
+  if (showZero && minV < 0 && maxV > 0) {
+    ctx.strokeStyle = fgColor;
+    ctx.globalAlpha = 0.35;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, yOf(0)); ctx.lineTo(w - padR, yOf(0)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
+  if (isBars) {
+    const data = series[0].data;
+    const bw = Math.max(1, cw / Math.max(data.length, 1) - 1);
+    ctx.fillStyle = series[0].color;
+    ctx.globalAlpha = 0.85;
+    for (let i = 0; i < data.length; i++) {
+      const x = padL + (i / data.length) * cw;
+      const y = yOf(data[i]);
+      ctx.fillRect(x, y, bw, Math.max(0, padT + ch - y));
+    }
+    ctx.globalAlpha = 1;
+  } else {
+    for (const s of series) {
+      const d = s.data;
+      if (d.length < 2) continue;
+      ctx.beginPath();
+      for (let i = 0; i < d.length; i++) {
+        const x = xOf(i, d.length), y = yOf(d[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      if (s.fill) {
+        ctx.lineTo(xOf(d.length - 1, d.length), padT + ch);
+        ctx.lineTo(xOf(0, d.length), padT + ch);
+        ctx.closePath();
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = 0.14;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // X tick labels
+  const len = series[0].data.length;
+  ctx.fillStyle = textColor;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(`t-${len}`, padL, padT + ch + 5);
+  ctx.textAlign = "right";
+  ctx.fillText(`Tick ${snap.tick}`, w - padR, padT + ch + 5);
+}
+
+function drawPredSparkline(history) {
+  const canvas = $("predSparkline");
+  if (!canvas || !history || history.length < 2) return;
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const grid = cssVar("--border", "#334155");
+  const posCol = cssVar("--success", "#10b981");
+  const negCol = cssVar("--error", "#ef4444");
+  const midY = h / 2;
+
+  ctx.strokeStyle = grid;
+  ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
+
+  const xOf = (i) => (i / (history.length - 1)) * w;
+  const yOf = (v) => midY - Math.max(-1, Math.min(1, v)) * (h * 0.44);
+
+  const last = history[history.length - 1];
+  ctx.strokeStyle = last >= 0 ? posCol : negCol;
+  ctx.lineWidth = 1.75;
+  ctx.beginPath();
+  for (let i = 0; i < history.length; i++) {
+    const x = xOf(i), y = yOf(history[i]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+// ── Render DOM Snapshot ──
+function renderAgentMiniCard(a, maxInv) {
+  const invPct = Math.min(100, Math.abs(a.position) / Math.max(1, maxInv) * 100);
+  const isLong = a.position >= 0;
+  return `
+    <div class="rounded border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="font-semibold flex items-center gap-1.5">
+          <span>${a.displayName}</span>
+          <span class="text-[var(--muted-foreground)] font-mono">${a.latencyMs}ms</span>
+        </div>
+        <span class="font-mono tabular font-bold" style="${pnlStyle(a.totalPnL)}">${fmtMoney(a.totalPnL)}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 font-mono tabular text-[var(--muted-foreground)]">
+        <div>Pos: <span class="text-[var(--foreground)]">${a.position}</span></div>
+        <div>Fills: <span class="text-[var(--foreground)]">${a.fills}</span></div>
+        <div>Win: <span class="text-[var(--foreground)]">${a.perf.winRate ? a.perf.winRate + "%" : "—"}</span></div>
+      </div>
+      ${a.mmBid ? `<div class="font-mono tabular text-[var(--muted-foreground)]">Quote: <span class="text-[var(--success)]">${fmt3(a.mmBid)}</span> × <span class="text-[var(--error)]">${fmt3(a.mmAsk)}</span> (${fmt3(a.mmSpread)})</div>` : ""}
+      <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+        <div class="h-full transition-all duration-200 ${isLong ? "bg-[var(--success)]" : "bg-[var(--error)]"}" style="width:${invPct.toFixed(0)}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+function render(snap) {
+  lastSnap = snap;
+  const { orderBook: book, agents, analytics, recentTrades } = snap;
+  const maxInv = sim.config.maxInventory || 5000;
+
+  // Header
+  $("hdrMid").textContent = `$${fmt3(snap.midPrice)}`;
+  $("hdrBid").textContent = fmt3(book.bestBid);
+  $("hdrAsk").textContent = fmt3(book.bestAsk);
+  $("hdrSpd").textContent = fmt3(book.spread);
+  $("hdrVol").textContent = `${(snap.volatility * 100).toFixed(3)}%`;
+  $("hdrImb").textContent = `${book.imbalance >= 0 ? "+" : ""}${(book.imbalance * 100).toFixed(1)}%`;
+  $("hdrImb").style.color = book.imbalance >= 0 ? "var(--success)" : "var(--error)";
+  $("hdrPres").textContent = `${snap.adversePressure >= 0 ? "+" : ""}${(snap.adversePressure * 1e4).toFixed(1)}bp`;
+  $("hdrTick").textContent = snap.tick.toLocaleString();
+  $("hdrTotalVol").textContent = fmtK(analytics.totalVolume);
+
+  const volBadge = $("volBadge");
+  const regimeMap = {
+    low: ["LOW VOL", "var(--chart-4)"],
+    normal: ["NORMAL", "var(--success)"],
+    high: ["HIGH VOL", "var(--warning)"],
+    extreme: ["EXTREME!", "var(--error)"],
+  };
+  const [rLabel, rColor] = regimeMap[snap.volRegime] || regimeMap.normal;
+  volBadge.textContent = rLabel;
+  volBadge.style.color = rColor;
+  volBadge.style.borderColor = rColor;
+
+  if (snap.jumpOccurred) {
+    $("shockBadge").classList.remove("hidden");
+    clearTimeout(shockTimeout);
+    shockTimeout = setTimeout(() => $("shockBadge").classList.add("hidden"), 950);
+  }
+
+  // Order Book
+  $("obSpread").textContent = `${fmt3(book.spread)} spd`;
+  $("obMid").textContent = `$${fmt3(book.mid || snap.midPrice)}`;
+  const maxAsk = Math.max(...book.asks.map(l => l.size), 1);
+  $("obAsks").innerHTML = [...book.asks].reverse().map(l => {
+    const marker = l.agentTypes.includes("marketMaker") ? "var(--chart-1)" : l.agentTypes.includes("competingMM") ? "var(--chart-4)" : "transparent";
+    return `<div class="relative flex justify-between items-center px-1.5 py-0.5 rounded-sm overflow-hidden" style="border-left:3px solid ${marker}">
+      <div class="absolute inset-y-0 right-0 bg-[var(--error)] opacity-15" style="width:${(l.size / maxAsk * 100).toFixed(0)}%"></div>
+      <span class="relative font-semibold text-[var(--error)]">${fmt3(l.price)}</span>
+      <span class="relative text-[var(--muted-foreground)]">${fmtK(l.size)}</span>
+    </div>`;
+  }).join("") || `<div class="text-center text-[var(--muted-foreground)] py-3">No asks</div>`;
+
+  const maxBid = Math.max(...book.bids.map(l => l.size), 1);
+  $("obBids").innerHTML = book.bids.map(l => {
+    const marker = l.agentTypes.includes("marketMaker") ? "var(--chart-1)" : l.agentTypes.includes("competingMM") ? "var(--chart-4)" : "transparent";
+    return `<div class="relative flex justify-between items-center px-1.5 py-0.5 rounded-sm overflow-hidden" style="border-left:3px solid ${marker}">
+      <div class="absolute inset-y-0 right-0 bg-[var(--success)] opacity-15" style="width:${(l.size / maxBid * 100).toFixed(0)}%"></div>
+      <span class="relative font-semibold text-[var(--success)]">${fmt3(l.price)}</span>
+      <span class="relative text-[var(--muted-foreground)]">${fmtK(l.size)}</span>
+    </div>`;
+  }).join("") || `<div class="text-center text-[var(--muted-foreground)] py-3">No bids</div>`;
+
+  $("obImbLabel").textContent = `${book.imbalance >= 0 ? "+" : ""}${(book.imbalance * 100).toFixed(1)}%`;
+  $("obImbBar").style.width = `${Math.max(0, Math.min(100, 50 + book.imbalance * 50))}%`;
+
+  // Time & Sales
+  if (recentTrades.length > 0) {
+    $("tradeTape").innerHTML = recentTrades.map(t => `
+      <div class="flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-sm ${t.isToxic ? "bg-[var(--secondary)]" : ""}">
+        <span class="text-[var(--muted-foreground)]">#${t.tick}</span>
+        <span class="font-semibold ${t.side === "buy" ? "text-[var(--success)]" : "text-[var(--error)]"}">${fmt3(t.price)}</span>
+        <span class="text-[var(--muted-foreground)]">${fmtK(t.size)}</span>
+        <span class="w-4 text-right">${t.isToxic ? "⚡" : ""}</span>
+      </div>
+    `).join("");
+  }
+
+  // Summary
+  $("sumVol").textContent = fmtK(analytics.totalVolume);
+  $("sumFills").textContent = analytics.totalFills.toLocaleString();
+  $("sumRealVol").textContent = `${(snap.volatility * 100).toFixed(3)}%`;
+  $("sumBidDepth").textContent = fmtK(book.bidDepth);
+  $("sumAskDepth").textContent = fmtK(book.askDepth);
+  $("sumPending").textContent = String(snap.pendingCount);
+
+  const classes = [
+    { name: "Primary MM", val: agents.filter(a => a.type === "marketMaker").reduce((s, a) => s + a.totalPnL, 0), color: "var(--chart-1)" },
+    { name: "Competing MM", val: agents.filter(a => a.type === "competingMM").reduce((s, a) => s + a.totalPnL, 0), color: "var(--chart-4)" },
+    { name: "Predatory HFT", val: agents.filter(a => a.type === "predatoryHFT").reduce((s, a) => s + a.totalPnL, 0), color: "var(--error)" },
+    { name: "Standard HFT", val: agents.filter(a => a.type === "hft").reduce((s, a) => s + a.totalPnL, 0), color: "var(--chart-2)" },
+    { name: "Retail", val: agents.filter(a => a.type === "retail").reduce((s, a) => s + a.totalPnL, 0), color: "var(--muted-foreground)" },
+  ];
+  const maxAbs = Math.max(...classes.map(c => Math.abs(c.val)), 1);
+  $("pnlSummaryBars").innerHTML = classes.map(c => `
+    <div class="flex items-center gap-2">
+      <span class="w-32 shrink-0 whitespace-nowrap text-[var(--muted-foreground)]">${c.name}</span>
+      <div class="flex-1 h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+        <div class="h-full rounded-full" style="width:${(Math.abs(c.val) / maxAbs * 100).toFixed(1)}%;background:${c.color}"></div>
+      </div>
+      <span class="w-20 text-right font-semibold" style="${pnlStyle(c.val)}">${fmtMoney(c.val)}</span>
+    </div>
+  `).join("");
+
+  // Primary MM Card
+  const mm = agents.find(a => a.type === "marketMaker");
+  if (mm) {
+    $("cardPrimaryMM").innerHTML = `
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 mb-2">
+        <span class="font-semibold flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-1)"></span>
+          Primary MM <span class="text-[var(--muted-foreground)] font-mono">${mm.latencyMs}ms</span>
+        </span>
+        <span class="font-mono tabular font-bold text-sm" style="${pnlStyle(mm.totalPnL)}">${fmtMoney(mm.totalPnL)}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 font-mono tabular">
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Bid × Ask</div>
+          <div class="font-semibold"><span class="text-[var(--success)]">${fmt3(mm.mmBid)}</span> × <span class="text-[var(--error)]">${fmt3(mm.mmAsk)}</span></div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Spread / Fills</div>
+          <div class="font-semibold">${fmt3(mm.mmSpread)} / ${mm.fills}</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Spread Capture</div>
+          <div class="font-semibold text-[var(--success)]">$${fmt2(mm.spreadCapture)}</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Adverse Sel.</div>
+          <div class="font-semibold text-[var(--warning)]">$${fmt2(mm.adverseSelection)}</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Inventory</div>
+          <div class="font-semibold">${mm.position} (${fmtMoney(mm.inventoryPnL)})</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Win% / Max DD</div>
+          <div class="font-semibold">${mm.perf.winRate}% / $${fmtK(mm.perf.maxDrawdown)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Predatory HFT Card
+  const pred = agents.find(a => a.type === "predatoryHFT");
+  if (pred) {
+    $("predContent").innerHTML = `
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5 mb-2">
+        <span class="font-semibold flex items-center gap-1.5">
+          <span>⚡</span> Predatory HFT <span class="text-[var(--muted-foreground)] font-mono">${pred.latencyMs}ms</span>
+        </span>
+        <span class="font-mono tabular font-bold text-sm" style="${pnlStyle(pred.totalPnL)}">${fmtMoney(pred.totalPnL)}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 font-mono tabular">
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Pos</div>
+          <div class="font-semibold">${pred.position}</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Fills</div>
+          <div class="font-semibold">${pred.fills}</div>
+        </div>
+        <div class="rounded bg-[var(--background)] border border-[var(--border)] p-1.5">
+          <div class="text-[var(--muted-foreground)]">Win%</div>
+          <div class="font-semibold">${pred.perf.winRate ? pred.perf.winRate + "%" : "—"}</div>
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap gap-1 font-mono">
+        ${(pred.activeSignals || []).map(s => `<span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]">${s}</span>`).join("") || `<span class="text-[var(--muted-foreground)]">No strong signals</span>`}
+      </div>
+    `;
+    $("predSigVal").textContent = (pred.signalStrength >= 0 ? "+" : "") + pred.signalStrength.toFixed(3);
+    drawPredSparkline(pred.predSignalHistory || []);
+  }
+
+  // Competing MMs
+  const compMMs = agents.filter(a => a.type === "competingMM");
+  $("labelCompMM").textContent = `Competing MMs (${compMMs.length})`;
+  $("listCompMM").innerHTML = compMMs.map(a => renderAgentMiniCard(a, maxInv)).join("") || `<div class="text-[var(--muted-foreground)]">None active</div>`;
+
+  // Standard HFTs
+  const hfts = agents.filter(a => a.type === "hft");
+  $("labelHFT").textContent = `HFT Agents (${hfts.length})`;
+  $("listHFT").innerHTML = hfts.map(a => renderAgentMiniCard(a, 1200)).join("");
+
+  // Retail
+  const retails = agents.filter(a => a.type === "retail");
+  $("labelRetail").textContent = `Retail Traders (${retails.length})`;
+  $("listRetail").innerHTML = retails.map(a => renderAgentMiniCard(a, 1500)).join("");
+
+  // Chart
+  drawMainChart(snap);
+}
+
+// ── Loop Controls ──
+function runTick() {
+  render(sim.step());
+}
+function startLoop() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(runTick, sim.config.tickIntervalMs);
+  running = true;
+  $("btnPlayPause").textContent = "Pause";
+  $("statusText").textContent = "Running";
+  $("statusDot").className = "w-2 h-2 rounded-full bg-[var(--success)]";
+}
+function stopLoop() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  running = false;
+  $("btnPlayPause").textContent = "Resume";
+  $("statusText").textContent = "Paused";
+  $("statusDot").className = "w-2 h-2 rounded-full bg-[var(--warning)]";
+}
+function restartLoop() { if (running) startLoop(); }
+
+// ── Event Listeners ──
+$("btnPlayPause").addEventListener("click", () => running ? stopLoop() : startLoop());
+$("btnStep").addEventListener("click", () => { if (running) stopLoop(); runTick(); });
+$("btnReset").addEventListener("click", () => {
+  sim.resetState();
+  $("tradeTape").innerHTML = `<div class="text-[var(--muted-foreground)] text-center py-4">Waiting for trades…</div>`;
+  runTick();
+});
+$("btnConfig").addEventListener("click", () => $("configPanel").classList.toggle("hidden"));
+
+// ── Theme Toggle (standalone light/dark mode) ──
+const btnTheme = $("btnTheme");
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  btnTheme.textContent = theme === "light" ? "Dark" : "Light";
+  window.dispatchEvent(new Event("themechange"));
+}
+btnTheme.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  const next = cur === "dark" ? "light" : "dark";
+  try { localStorage.setItem("hft_sim_theme", next); } catch {}
+  applyTheme(next);
+});
+try {
+  const saved = localStorage.getItem("hft_sim_theme");
+  if (saved === "light" || saved === "dark") applyTheme(saved);
+} catch {}
+
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    chartTab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      const active = b.dataset.tab === chartTab;
+      b.style.borderColor = active ? "var(--primary)" : "transparent";
+      b.style.color = active ? "var(--foreground)" : "var(--muted-foreground)";
+    });
+    if (lastSnap) drawMainChart(lastSnap);
+  });
+});
+
+function wireToggle(btnId, listId, arrowId, initial) {
+  let open = initial;
+  $(btnId).addEventListener("click", () => {
+    open = !open;
+    $(listId).classList.toggle("hidden", !open);
+    $(arrowId).textContent = open ? "▲" : "▼";
+  });
+}
+wireToggle("toggleCompMM", "listCompMM", "arrowCompMM", true);
+wireToggle("toggleHFT", "listHFT", "arrowHFT", true);
+wireToggle("toggleRetail", "listRetail", "arrowRetail", false);
+
+window.addEventListener("themechange", () => {
+  if (lastSnap) {
+    drawMainChart(lastSnap);
+    const pred = lastSnap.agents.find(a => a.type === "predatoryHFT");
+    if (pred) drawPredSparkline(pred.predSignalHistory || []);
+  }
+});
+window.addEventListener("resize", () => {
+  if (lastSnap) {
+    drawMainChart(lastSnap);
+    const pred = lastSnap.agents.find(a => a.type === "predatoryHFT");
+    if (pred) drawPredSparkline(pred.predSignalHistory || []);
+  }
+});
+
+// ── Boot ──
+buildSliders();
+runTick();
+startLoop();
+</script>
+</body>
+</html>
